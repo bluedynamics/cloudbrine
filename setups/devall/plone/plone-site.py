@@ -32,7 +32,7 @@ PLONE_SITE_PURGE_FAIL_IF_NOT_EXISTS = asbool(
 )
 PLONE_SITE_CREATE = asbool(os.getenv("PLONE_SITE_CREATE", "true"))
 PLONE_SITE_CREATE_FAIL_IF_EXISTS = asbool(
-    os.getenv("PLONE_SITE_CREATE_FAIL_IF_EXISTS", "true")
+    os.getenv("PLONE_SITE_CREATE_FAIL_IF_EXISTS", "false")
 )
 
 DISTRIBUTION = os.getenv("PLONE_DISTRIBUTION", "classic")
