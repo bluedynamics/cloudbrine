@@ -6,7 +6,7 @@ include .env
 export
 endif
 
-.PHONY: up up-volto up-classic down clean logs install plone-site plone-run thumbor-run help
+.PHONY: up up-volto up-classic down clean logs install bootstrap plone-site plone-run thumbor-run help
 
 help:
 	@echo "Targets:"
@@ -19,7 +19,22 @@ help:
 	@echo "  make down         docker compose down"
 	@echo "  make clean        down + remove venvs + remove pgdata volume"
 
-up:
+# Bootstrap an mxmake sub-project if it has no Makefile yet (first checkout).
+# $1 = sub-project dir, $2 = python version
+define bootstrap_mxmake
+	if [ ! -f $(1)/Makefile ]; then \
+	  cd $(1) && uv venv --python $(2) && \
+	  uv pip install --python .venv/bin/python mxmake && \
+	  .venv/bin/mxmake init -p preseed.yaml; \
+	fi
+endef
+
+bootstrap:
+	@$(call bootstrap_mxmake,plone,3.14)
+	@$(call bootstrap_mxmake,thumbor,3.13)
+.PHONY: bootstrap
+
+up: bootstrap
 	docker compose up -d
 	$(MAKE) -C plone install
 	$(MAKE) -C thumbor install
@@ -35,7 +50,7 @@ up-classic:
 	docker compose up -d
 	PLONE_DISTRIBUTION=classic $(MAKE) -C plone plone-site-recreate
 
-install:
+install: bootstrap
 	$(MAKE) -C plone install
 	$(MAKE) -C thumbor install
 
