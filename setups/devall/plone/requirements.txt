@@ -1,0 +1,5 @@
+Plone==6.2.0
+plone.classicui
+plone.volto
+plone.pgcatalog
+plone.pgthumbor

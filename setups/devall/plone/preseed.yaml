@@ -1,0 +1,9 @@
+mx-ini: false
+topics:
+  core:
+    mxenv:
+      PYTHON_PACKAGE_INSTALLER: uv
+      UV_PYTHON: "3.14"
+    sources: {}
+    mxfiles: {}
+    packages: {}
