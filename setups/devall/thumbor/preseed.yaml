@@ -3,7 +3,9 @@ topics:
   core:
     mxenv:
       PYTHON_PACKAGE_INSTALLER: uv
-      UV_PYTHON: "3.14"
+      # 3.13 (not 3.14) because thumbor 7.7.7 hard-pins Pillow<11
+      # and Pillow 10.x has no cp314 wheels.
+      UV_PYTHON: "3.13"
     sources: {}
     mxfiles: {}
     packages: {}
