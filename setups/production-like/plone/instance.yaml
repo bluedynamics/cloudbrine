@@ -1,0 +1,5 @@
+default_context:
+  target: instance
+  db_storage: pgjsonb
+  wsgi_listen: "0.0.0.0:8081"
+  log_level: "INFO"

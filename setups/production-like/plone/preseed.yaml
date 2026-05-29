@@ -1,0 +1,14 @@
+mx-ini: false
+topics:
+  core:
+    mxenv:
+      PYTHON_PACKAGE_INSTALLER: uv
+      UV_PYTHON: "3.14"
+    mxfiles: {}
+    packages: {}
+  applications:
+    zope:
+      ZOPE_CONFIGURATION_FILE: instance-from-environment.yaml
+    plone:
+      PLONE_SITE_CREATE_FAIL_IF_EXISTS: "False"
+      PLONE_SITE_SCRIPT: plone-site.py
