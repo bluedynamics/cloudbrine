@@ -1,0 +1,3 @@
+zodb-pgjsonb-thumborblobloader[s3]
+# Force newer Pillow that ships 3.14 wheels (thumbor pins old Pillow)
+pillow>=11
