@@ -20,5 +20,31 @@ services:
     ports:
       - "9999:9998"           # offset from devall
 
+  thumbor:
+    image: ghcr.io/bluedynamics/zodb-pgjsonb-thumborblobloader:latest
+    environment:
+      PGTHUMBOR_DSN: "dbname=zodb user=zodb password=zodb host=postgres"
+      THUMBOR_SECURITY_KEY: ${PGTHUMBOR_SECURITY_KEY:-change-me}
+      PGTHUMBOR_PLONE_AUTH_URL: "http://host.docker.internal:8081/Plone"
+      PGTHUMBOR_AUTH_CACHE_TTL: "60"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  tika-worker:
+    build:
+      context: ./plone
+      dockerfile: Dockerfile.tika-worker
+    environment:
+      TIKA_WORKER_DSN: "dbname=zodb user=zodb password=zodb host=postgres"
+      TIKA_WORKER_URL: http://tika:9998
+    depends_on:
+      postgres:
+        condition: service_healthy
+      tika:
+        condition: service_started
+
 volumes:
   pgdata:
