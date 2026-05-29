@@ -6,7 +6,7 @@ include .env
 export
 endif
 
-.PHONY: up down clean logs install plone-site plone-run thumbor-run help
+.PHONY: up up-volto up-classic down clean logs install plone-site plone-run thumbor-run help
 
 help:
 	@echo "Targets:"
@@ -24,6 +24,17 @@ up:
 	$(MAKE) -C plone install
 	$(MAKE) -C thumbor install
 
+# Switch the Plone site to Volto: bring up the volto frontend container, set
+# PLONE_DISTRIBUTION=volto (read by plone-site.py), and recreate the site.
+up-volto:
+	docker compose --profile volto up -d
+	PLONE_DISTRIBUTION=volto $(MAKE) -C plone plone-site-recreate
+
+# Switch back to Classic UI.
+up-classic:
+	docker compose up -d
+	PLONE_DISTRIBUTION=classic $(MAKE) -C plone plone-site-recreate
+
 install:
 	$(MAKE) -C plone install
 	$(MAKE) -C thumbor install
@@ -38,7 +49,7 @@ thumbor-run:
 	$(MAKE) -C thumbor thumbor-run
 
 down:
-	docker compose down
+	docker compose --profile volto down
 
 logs:
 	docker compose logs -f

@@ -29,5 +29,16 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  volto:
+    image: plone/plone-frontend:latest
+    profiles: ["volto"]
+    environment:
+      RAZZLE_INTERNAL_API_PATH: http://host.docker.internal:8081/Plone
+      RAZZLE_API_PATH: http://localhost:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+
 volumes:
   pgdata:
