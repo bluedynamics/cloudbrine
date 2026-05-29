@@ -1,0 +1,27 @@
+# Per-source clones are independent repos — keep them out of the parent
+sources/
+
+# Local artifacts not relevant to this workspace
+bench_profile.txt
+watch_growth.py
+WPD/
+WPF2026.tgz
+
+# mxmake / cookiecutter / venv generated files inside setups
+setups/*/*/.venv/
+setups/*/*/.mxmake/
+setups/*/*/Makefile
+setups/*/*/instance/
+setups/*/*/instance-from-environment.yaml
+setups/*/*/requirements-mxdev.txt
+setups/*/*/constraints-mxdev.txt
+setups/*/*/.installed.txt
+setups/*/.env
+
+# Docker volumes / state
+**/pgdata/
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo
