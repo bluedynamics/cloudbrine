@@ -5,7 +5,7 @@ include .env
 export
 endif
 
-.PHONY: up up-volto up-classic down clean logs install plone-site plone-run seed help
+.PHONY: up up-volto up-classic down clean logs install bootstrap plone-site plone-run seed help
 
 help:
 	@echo "Targets:"
@@ -18,7 +18,14 @@ help:
 	@echo "  make down         docker compose down"
 	@echo "  make clean        full teardown: venv, mxmake artifacts, pgdata volume"
 
-up:
+bootstrap:
+	@if [ ! -f plone/Makefile ]; then \
+	  cd plone && uv venv --python 3.14 && \
+	  uv pip install --python .venv/bin/python mxmake && \
+	  .venv/bin/mxmake init -p preseed.yaml; \
+	fi
+
+up: bootstrap
 	docker compose up -d
 	$(MAKE) -C plone install
 
@@ -30,7 +37,7 @@ up-classic:
 	docker compose up -d
 	PLONE_DISTRIBUTION=classic $(MAKE) -C plone plone-site-recreate
 
-install:
+install: bootstrap
 	$(MAKE) -C plone install
 
 plone-site:
