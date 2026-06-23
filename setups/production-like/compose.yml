@@ -68,5 +68,16 @@ services:
     ports:
       - "3000:3000"
 
+  observability:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "3001:3000"     # Grafana UI (container 3000 collides with the volto profile)
+      - "4317:4317"     # OTLP gRPC — host Zope process pushes traces here
+      - "4318:4318"     # OTLP HTTP
+    volumes:
+      - ./observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   pgdata:
