@@ -3,6 +3,10 @@ default_context:
   db_storage: pgjsonb
   wsgi_listen: "0.0.0.0:8081"
   log_level: "INFO"
+  # plone.observability ships no z3c.autoinclude entry point, so its ZCML
+  # (health server startup subscriber, @@metrics view, metric providers,
+  # OTel instrumentation) must be included explicitly.
+  zcml_package_includes: "plone.observability"
   wsgi_filters:
     opentelemetry:
       use: "egg:plone.observability#opentelemetry"
