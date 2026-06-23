@@ -78,17 +78,19 @@ bundling an OTLP collector, Prometheus, Tempo and Grafana) collects both.
   pushed over OTLP/gRPC to `:4317`.
 - **Grafana UI:** http://localhost:3001 (Prometheus + Tempo datasources preconfigured).
 
-Request metrics and the root request span come from two WSGI filters
-(`opentelemetry`, `observability`) wired into the pipeline under `wsgi_filters` in
-`plone/instance.yaml`. The package ships no `z3c.autoinclude` entry point, so its ZCML
-is pulled in explicitly via `zcml_package_includes` in the same file.
+As of `plone.observability==1.0.0b4`, three serving-only paste filters are wired into the
+pipeline under `wsgi_filters` in `plone/instance.yaml`: `healthserver` (starts the health
+server), `opentelemetry` (root request span + tracer activation) and `observability`
+(request metrics). These filters run when the WSGI pipeline is built — **before** Zope
+applies `zope.conf`'s `<environment>` section — so `PLONE_OBSERVABILITY_HEALTH_PORT` and
+the `OTEL_*` vars are set as **plain process env vars** in `.env` (not
+`INSTANCE_environment_DICT_*`, which would be applied too late).
 
-> **Known issue (metrics scrape):** with `plone.observability==1.0.0b3` the Prometheus
-> scrape is rejected (`invalid metric type "info"`) — the `@@metrics` payload mixes an
-> OpenMetrics-only type into classic `text/plain; version=0.0.4`. Tracing and health
-> probes are unaffected. Tracked upstream as
-> [plone/plone.observability#18](https://github.com/plone/plone.observability/issues/18);
-> bump the pin to the fixed release to get a green scrape.
+The package ships no `z3c.autoinclude` entry point, so its ZCML (the `@@metrics` view,
+metric providers and the zodb readiness check) is pulled in explicitly via
+`zcml_package_includes` in the same file — tracked upstream as
+[plone/plone.observability#21](https://github.com/plone/plone.observability/issues/21).
+Once that lands, the `zcml_package_includes` line can be dropped.
 
 ## Cleanup
 
