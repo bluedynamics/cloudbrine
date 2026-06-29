@@ -28,7 +28,9 @@ Default admin login: **admin / admin1234** (set in `.env`).
 | Thumbor (GHCR image) | container | — (reached via nginx /thumbor/) |
 | nginx | container | 8080 (public entry) |
 | Plone (Zope) | host (mxmake) | 8081 |
+| plone.observability health server | host (mxmake) | 8082 |
 | Volto frontend (optional) | container, `volto` profile | 3000 |
+| Observability (grafana/otel-lgtm) | container | 3001 (Grafana), 4317/4318 (OTLP) |
 
 Ports are offset from `devall` so both setups can run side-by-side without
 clashing.
@@ -60,6 +62,35 @@ Update by bumping `requirements.txt` and running `make install`.
 against the live Plone instance. This is the **only** place production-like
 reads the local `sources/` tree — for build-time tooling, NOT as an editable
 runtime install.
+
+## Observability
+
+`plone.observability` adds Kubernetes-style health probes, Prometheus metrics and
+optional OpenTelemetry tracing. The `grafana/otel-lgtm` backend (a single container
+bundling an OTLP collector, Prometheus, Tempo and Grafana) collects both.
+
+- **Health probes** (host process): `curl localhost:8082/live` · `/ready` · `/startup`
+  (port 8082, because 8081 is taken by Zope — set via `PLONE_OBSERVABILITY_HEALTH_PORT`).
+- **Metrics:** `@@metrics` at the Zope root — `curl localhost:8081/@@metrics`
+  (Prometheus text; `Accept: application/json` for JSON). The bundled Prometheus
+  scrapes this via `observability/prometheus.yaml`.
+- **Tracing:** auto-enables when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`.env`); spans are
+  pushed over OTLP/gRPC to `:4317`.
+- **Grafana UI:** http://localhost:3001 (Prometheus + Tempo datasources preconfigured).
+
+As of `plone.observability==1.0.0b4`, three serving-only paste filters are wired into the
+pipeline under `wsgi_filters` in `plone/instance.yaml`: `healthserver` (starts the health
+server), `opentelemetry` (root request span + tracer activation) and `observability`
+(request metrics). These filters run when the WSGI pipeline is built — **before** Zope
+applies `zope.conf`'s `<environment>` section — so `PLONE_OBSERVABILITY_HEALTH_PORT` and
+the `OTEL_*` vars are set as **plain process env vars** in `.env` (not
+`INSTANCE_environment_DICT_*`, which would be applied too late).
+
+The package ships no `z3c.autoinclude` entry point, so its ZCML (the `@@metrics` view,
+metric providers and the zodb readiness check) is pulled in explicitly via
+`zcml_package_includes` in the same file — tracked upstream as
+[plone/plone.observability#21](https://github.com/plone/plone.observability/issues/21).
+Once that lands, the `zcml_package_includes` line can be dropped.
 
 ## Cleanup
 

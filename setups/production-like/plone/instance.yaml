@@ -3,3 +3,18 @@ default_context:
   db_storage: pgjsonb
   wsgi_listen: "0.0.0.0:8081"
   log_level: "INFO"
+  # plone.observability ships no z3c.autoinclude entry point, so its ZCML
+  # (@@metrics view, metric providers, zodb readiness check) must be included
+  # explicitly. Tracked upstream as plone/plone.observability#21.
+  zcml_package_includes: "plone.observability"
+  # Three serving-only paste filters: health server startup, request metrics,
+  # and the OTel root-request span / tracer activation. As of 1.0.0b4 the health
+  # server starts from the `healthserver` filter (not a process-lifetime
+  # subscriber), so it must be in the pipeline.
+  wsgi_filters:
+    healthserver:
+      use: "egg:plone.observability#healthserver"
+    opentelemetry:
+      use: "egg:plone.observability#opentelemetry"
+    observability:
+      use: "egg:plone.observability#observability"
