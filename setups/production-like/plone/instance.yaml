@@ -3,12 +3,13 @@ default_context:
   db_storage: pgjsonb
   wsgi_listen: "0.0.0.0:8081"
   log_level: "INFO"
-  # plone.observability ships no z3c.autoinclude entry point, so its ZCML
-  # (@@metrics view, metric providers, zodb readiness check) must be included
-  # explicitly. Tracked upstream as plone/plone.observability#21.
-  zcml_package_includes: "plone.observability"
+  # plone.observability's ZCML (@@metrics view, metric providers, zodb
+  # readiness check, OTel subscribers) loads automatically via its
+  # z3c.autoinclude.plugin entry point (target = plone) since 1.0.0b5
+  # (plone/plone.observability#21), like the other add-ons here — no explicit
+  # zcml_package_includes needed.
   # Three serving-only paste filters: health server startup, request metrics,
-  # and the OTel root-request span / tracer activation. As of 1.0.0b4 the health
+  # and the OTel root-request span / tracer activation. Since 1.0.0b4 the health
   # server starts from the `healthserver` filter (not a process-lifetime
   # subscriber), so it must be in the pipeline.
   wsgi_filters:
