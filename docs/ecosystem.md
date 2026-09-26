@@ -17,6 +17,7 @@ Die Pakete leben als eigenständige Repos und werden via `sources.ini` + mxdev n
 | zodb-convert | Generisches ZODB-Storage-Konvertierungs-Tool | bluedynamics/zodb-convert |
 | plone-pgcatalog | PostgreSQL-basierter Katalog für Plone, ersetzt die ZCatalog-BTree-Indizes | bluedynamics/plone-pgcatalog |
 | plone-pgthumbor | Thumbor-Bildskalierung für Plone (ersetzt in-ZODB-Scales durch Thumbor-URLs) | bluedynamics/plone-pgthumbor |
+| plone.registryfromenviron | Überschreibt `plone.registry`-Werte aus Umgebungsvariablen, statt sie in der ZODB zu pflegen (12-Factor-Config) | bluedynamics/plone-registryfromenviron |
 | plone.observability | Kubernetes-Style Health-Probes, Prometheus-Metrics und OpenTelemetry-Tracing für Plone | plone/plone.observability |
 | cdk8s-plone | TypeScript/Python-CDK8S-Library zum Deployen von Plone auf Kubernetes | bluedynamics/cdk8s-plone |
 | cloud-vinyl | Kubernetes-Operator für Vinyl-Cache-Cluster | bluedynamics/cloud-vinyl |
