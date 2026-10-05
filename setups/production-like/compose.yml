@@ -37,6 +37,11 @@ services:
     build:
       context: ./plone
       dockerfile: Dockerfile.tika-worker
+    # Zope runs on the host and adds the queue columns at startup; the
+    # worker migrates nothing. A worker started first exits with
+    # `column "not_before" does not exist`, so let it retry until Zope
+    # has run once.
+    restart: unless-stopped
     environment:
       TIKA_WORKER_DSN: "dbname=zodb user=zodb password=zodb host=postgres"
       TIKA_WORKER_URL: http://tika:9998

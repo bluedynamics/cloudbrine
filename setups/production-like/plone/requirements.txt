@@ -1,7 +1,7 @@
 Plone==6.2.0
 plone.classicui
 plone.volto
-plone.pgcatalog[tika]==1.0.0rc2
+plone.pgcatalog[tika]==1.0.0rc5
 plone.pgthumbor==0.6.4
 zodb-pgjsonb==1.16.2
 zodb-json-codec==1.6.1
