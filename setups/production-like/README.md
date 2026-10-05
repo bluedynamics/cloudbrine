@@ -49,9 +49,9 @@ Volto runs on **http://localhost:3000**. Switch back with `make up-classic`.
 Pinned in `plone/requirements.txt`:
 
 - Plone 6.2.0
-- plone.pgcatalog[tika] 1.0.0b64
+- plone.pgcatalog[tika] 1.0.0rc5
 - plone.pgthumbor 0.6.4
-- zodb-pgjsonb 1.12.0
+- zodb-pgjsonb 1.16.2
 - zodb-json-codec 1.6.1
 
 Update by bumping `requirements.txt` and running `make install`.
