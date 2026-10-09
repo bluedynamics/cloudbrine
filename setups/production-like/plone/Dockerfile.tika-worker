@@ -1,6 +1,6 @@
 FROM python:3.14-slim
 
-RUN pip install --no-cache-dir plone.pgcatalog[tika]==1.0.0rc5
+RUN pip install --no-cache-dir plone.pgcatalog[tika]==1.0.0rc6
 
 RUN useradd -m -u 1000 worker
 USER worker

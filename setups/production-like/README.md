@@ -49,12 +49,19 @@ Volto runs on **http://localhost:3000**. Switch back with `make up-classic`.
 Pinned in `plone/requirements.txt`:
 
 - Plone 6.2.0
-- plone.pgcatalog[tika] 1.0.0rc5
+- plone.pgcatalog[tika] 1.0.0rc6
 - plone.pgthumbor 0.6.4
-- zodb-pgjsonb 1.16.2
+- zodb-pgjsonb 1.17.1
 - zodb-json-codec 1.6.1
 
 Update by bumping `requirements.txt` and running `make install`.
+plone.pgcatalog is pinned a second time in `plone/Dockerfile.tika-worker`;
+bump both, then `docker compose build tika-worker`.
+
+Releases that add a GenericSetup upgrade step need it run once after the
+restart (Site Setup > Add-ons, or `@@plone-upgrade`). 1.0.0rc6 adds step
+3 → 4, which recatalogs content that zodb-pgjsonb < 1.17.0 left without
+catalog data, see the plone.pgcatalog how-to "Rebuild or reindex the catalog".
 
 ## Seed content
 
