@@ -1,8 +1,8 @@
 Plone==6.2.0
 plone.classicui
 plone.volto
-plone.pgcatalog[tika]==1.0.0rc5
+plone.pgcatalog[tika]==1.0.0rc6
 plone.pgthumbor==0.6.4
-zodb-pgjsonb==1.16.2
+zodb-pgjsonb==1.17.1
 zodb-json-codec==1.6.1
 plone.observability[opentelemetry]==1.0.0b13
