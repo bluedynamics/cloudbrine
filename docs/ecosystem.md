@@ -34,10 +34,11 @@ Die Pakete werden in `setups/` zu lauffähigen Stacks komponiert:
 
 ## Observability
 
-`plone.observability` (1.0.0b4) ist im `production-like`-Setup voll verdrahtet: drei
-serving-only WSGI-Filter (`healthserver`, `opentelemetry`, `observability`), explizit
-eingebundene ZCML (das Paket bringt keinen `z3c.autoinclude`-Entry-Point mit —
-[#21](https://github.com/plone/plone.observability/issues/21)), Health-Server auf :8082,
-`@@metrics` am Zope-Root und ein `grafana/otel-lgtm`-Container (Grafana auf :3001, OTLP auf
-:4317/:4318). Health-Probes, Prometheus-Metrics **und** Tracing laufen end-to-end
+`plone.observability` (1.2.0) ist im `production-like`-Setup voll verdrahtet: drei
+serving-only WSGI-Filter (`healthserver`, `opentelemetry`, `observability`); die ZCML lädt
+automatisch (das Paket bringt seit 1.0.0b5 einen `z3c.autoinclude`-Entry-Point mit), Health-Server
+auf :8082, `@@metrics` am Zope-Root und ein `grafana/otel-lgtm`-Container (Grafana auf :3001, OTLP
+auf :4317/:4318). Das Tracing schlüsselt einen Request bis auf Viewlet/Portlet/Subrequest-Ebene
+auf, jeweils mit ZODB-Objekt-Ladezahl **und** -Ladezeit (`plone.zodb.objects_loaded` /
+`plone.zodb.load_time_ms`). Health-Probes, Prometheus-Metrics **und** Tracing laufen end-to-end
 verifiziert. Details im production-like-README.
