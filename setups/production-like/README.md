@@ -48,20 +48,36 @@ Volto runs on **http://localhost:3000**. Switch back with `make up-classic`.
 
 Pinned in `plone/requirements.txt`:
 
-- Plone 6.2.0
-- plone.pgcatalog[tika] 1.0.0rc6
-- plone.pgthumbor 0.6.4
-- zodb-pgjsonb 1.17.1
-- zodb-json-codec 1.6.1
+- Plone 6.2.2
+- plone.pgcatalog[tika] 1.0.0rc9
+- plone.pgthumbor 0.7.2
+- zodb-pgjsonb 1.19.0
+- zodb-json-codec 1.7.0
+- plone.observability[opentelemetry] 1.2.0
 
 Update by bumping `requirements.txt` and running `make install`.
 plone.pgcatalog is pinned a second time in `plone/Dockerfile.tika-worker`;
 bump both, then `docker compose build tika-worker`.
 
 Releases that add a GenericSetup upgrade step need it run once after the
-restart (Site Setup > Add-ons, or `@@plone-upgrade`). 1.0.0rc6 adds step
-3 → 4, which recatalogs content that zodb-pgjsonb < 1.17.0 left without
-catalog data, see the plone.pgcatalog how-to "Rebuild or reindex the catalog".
+restart (Site Setup > Add-ons, or `@@plone-upgrade`). Coming from the
+previous pins (pgcatalog rc6, pgthumbor 0.6.4), that is:
+
+- plone.pgcatalog profile 4 → 5 (rc7): resyncs all folders once.
+- plone.pgcatalog profile 5 → 6 (rc8): reindexes `allowedRolesAndUsers` of
+  all cataloged objects, repairing the stale security index left by
+  cross-container moves since 1.0.0b21 (pgcatalog #271). Security fix.
+- plone.pgthumbor profiles 4 and 5 (0.7.0): register the source derivative
+  setting and keep derivatives out of CMFEditions snapshots. Existing images
+  get derivatives only through `scripts/backfill_thumbor_sources.py` (see the
+  plone.pgthumbor docs); new and edited images get them automatically.
+
+plone.pgcatalog rc9 requires zodb-pgjsonb >= 1.18.0. zodb-pgjsonb 1.19.0
+requires zodb-s3blobs >= 1.2.0 for its `[s3]` extra; production-like does
+not use S3, so it does not install it. plone.observability 1.2.0 changed
+what `plone_zodb_connections`, `plone_process_rss_bytes` and
+`plone_zodb_cache_size_bytes` report (now the real values instead of
+settings or peaks); dashboards built on the old values change shape.
 
 ## Seed content
 
