@@ -51,7 +51,7 @@ Pinned in `plone/requirements.txt`:
 - Plone 6.2.2
 - plone.pgcatalog[tika] 1.0.0rc9
 - plone.pgthumbor 0.7.2
-- zodb-pgjsonb 1.19.1
+- zodb-pgjsonb 1.19.2
 - zodb-json-codec 1.7.0
 - plone.observability[opentelemetry] 1.2.0
 
