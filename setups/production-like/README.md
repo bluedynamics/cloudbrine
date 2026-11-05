@@ -51,7 +51,7 @@ Pinned in `plone/requirements.txt`:
 - Plone 6.2.2
 - plone.pgcatalog[tika] 1.0.0rc9
 - plone.pgthumbor 0.7.2
-- zodb-pgjsonb 1.19.0
+- zodb-pgjsonb 1.19.1
 - zodb-json-codec 1.7.0
 - plone.observability[opentelemetry] 1.2.0
 
@@ -72,7 +72,7 @@ previous pins (pgcatalog rc6, pgthumbor 0.6.4), that is:
   get derivatives only through `scripts/backfill_thumbor_sources.py` (see the
   plone.pgthumbor docs); new and edited images get them automatically.
 
-plone.pgcatalog rc9 requires zodb-pgjsonb >= 1.18.0. zodb-pgjsonb 1.19.0
+plone.pgcatalog rc9 requires zodb-pgjsonb >= 1.18.0. zodb-pgjsonb 1.19
 requires zodb-s3blobs >= 1.2.0 for its `[s3]` extra; production-like does
 not use S3, so it does not install it. plone.observability 1.2.0 changed
 what `plone_zodb_connections`, `plone_process_rss_bytes` and
