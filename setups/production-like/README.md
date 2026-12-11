@@ -49,7 +49,7 @@ Volto runs on **http://localhost:3000**. Switch back with `make up-classic`.
 Pinned in `plone/requirements.txt`:
 
 - Plone 6.2.2
-- plone.pgcatalog[tika] 1.0.0rc9
+- plone.pgcatalog[tika] 1.0.0
 - plone.pgthumbor 0.7.2
 - zodb-pgjsonb 1.19.2
 - zodb-json-codec 1.7.0
@@ -61,18 +61,30 @@ bump both, then `docker compose build tika-worker`.
 
 Releases that add a GenericSetup upgrade step need it run once after the
 restart (Site Setup > Add-ons, or `@@plone-upgrade`). Coming from the
-previous pins (pgcatalog rc6, pgthumbor 0.6.4), that is:
+previous pin (pgcatalog rc9), plone.pgcatalog 1.0.0 runs profile steps
+6 → 7 → 8 → 9 → 10:
 
-- plone.pgcatalog profile 4 → 5 (rc7): resyncs all folders once.
-- plone.pgcatalog profile 5 → 6 (rc8): reindexes `allowedRolesAndUsers` of
-  all cataloged objects, repairing the stale security index left by
-  cross-container moves since 1.0.0b21 (pgcatalog #271). Security fix.
-- plone.pgthumbor profiles 4 and 5 (0.7.0): register the source derivative
-  setting and keep derivatives out of CMFEditions snapshots. Existing images
-  get derivatives only through `scripts/backfill_thumbor_sources.py` (see the
-  plone.pgthumbor docs); new and edited images get them automatically.
+- 6 → 7 (rc11): removes catalog rows that deletes left behind with a
+  path that is not rooted (pgcatalog #290). One SQL statement.
+- 7 → 8 (rc11): recomputes the security indexes of rows whose
+  `allowed_roles` is only `Manager`, as pasted content got them
+  (pgcatalog #291). Security fix.
+- 8 → 9 (1.0.0): removes tools, PAS plugins and actions that catalog
+  rebuilds had cataloged (pgcatalog #279).
+- 9 → 10 (1.0.0): migrates `_catalog` again and recatalogs rows with
+  incomplete catalog data (pgcatalog #301). The recataloged files are
+  queued for Tika extraction again.
 
-plone.pgcatalog rc9 requires zodb-pgjsonb >= 1.18.0. zodb-pgjsonb 1.19
+Start Zope before the tika-worker, then run the steps. Afterwards every
+count of the SQL check in the plone.pgcatalog how-to "Upgrade
+plone.pgcatalog" is 0
+(https://bluedynamics.github.io/plone-pgcatalog/how-to/upgrade.html).
+Rows whose metadata a partial reindex cut before rc12 (brains return
+`created` and `modified` as strings) need `refreshCatalog()`. Since 1.0.0,
+search text that ZCTextIndex rejects raises `ParseError`, as in ZCatalog.
+Plone's search views catch it.
+
+plone.pgcatalog 1.0.0 requires zodb-pgjsonb >= 1.18.0. zodb-pgjsonb 1.19
 requires zodb-s3blobs >= 1.2.0 for its `[s3]` extra; production-like does
 not use S3, so it does not install it. plone.observability 1.2.0 changed
 what `plone_zodb_connections`, `plone_process_rss_bytes` and
