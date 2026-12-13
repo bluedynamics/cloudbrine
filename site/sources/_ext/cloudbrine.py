@@ -199,13 +199,12 @@ def _label(family: Family, package: Package) -> str:
 
 
 def _name_html(family: Family, package: Package) -> str:
+    """The package name as code, preceded by its Cloudbrine product name if any."""
+    code = f'<code class="cb-package-name">{_e(package.name)}</code>'
     label = _label(family, package)
     if label == package.name:
-        return f'<span class="cb-package-name"><code>{_e(label)}</code></span>'
-    return (
-        f'<span class="cb-package-name">{_e(label)}</span> '
-        f"<code>{_e(package.name)}</code>"
-    )
+        return code
+    return f'<span class="cb-product-name">{_e(label)}</span> {code}'
 
 
 def _card_row(family: Family, package: Package) -> str:
@@ -217,7 +216,7 @@ def _card_row(family: Family, package: Package) -> str:
     parts = []
     if role:
         parts.append(f'<span class="cb-role">{_e(role)}</span>')
-    parts.append(f"<code>{_e(package.name)}</code>")
+    parts.append(f'<code class="cb-package-name">{_e(package.name)}</code>')
     if package.docs:
         parts.append(_link(package.docs, "Docs"))
     return (
@@ -226,9 +225,22 @@ def _card_row(family: Family, package: Package) -> str:
     )
 
 
-def _card_list(family: Family, packages: Sequence[Package], extra: str = "") -> str:
-    rows = "\n".join(_card_row(family, p) for p in packages)
-    return f'<ul class="cb-packages{extra}">\n{rows}\n</ul>'
+def _card_list(family: Family) -> str:
+    rows = "\n".join(_card_row(family, p) for p in family.packages)
+    return f'<ul class="cb-packages">\n{rows}\n</ul>'
+
+
+def _works_with_link(package: Package) -> str:
+    url = package.docs or _github(package)
+    return (
+        f'<a href="{_e(url)}" data-package="{_e(package.name)}">'
+        f'<code class="cb-package-name">{_e(package.name)}</code></a>'
+    )
+
+
+def _works_with_line(family: Family) -> str:
+    links = ", ".join(_works_with_link(p) for p in family.works_with)
+    return f'<p class="cb-works-with">Works with: {links}</p>'
 
 
 def _family_card(family: Family, root: str) -> str:
@@ -236,11 +248,10 @@ def _family_card(family: Family, root: str) -> str:
         f'<article class="cb-family" data-family="{_e(family.id)}">',
         f'<h3 class="cb-family-name">{_e(family.name)}</h3>',
         f'<p class="cb-family-tagline">{_e(family.tagline)}</p>',
-        _card_list(family, family.packages),
+        _card_list(family),
     ]
     if family.works_with:
-        parts.append('<p class="cb-works-with-label">Works with</p>')
-        parts.append(_card_list(family, family.works_with, " cb-works-with"))
+        parts.append(_works_with_line(family))
     link = _link(f"{root}{family.id}/", f"About {family.name}")
     parts.append(f'<p class="cb-family-more">{link}</p>')
     parts.append("</article>")
@@ -300,23 +311,43 @@ def _status_row(family: Family, package: Package, status: dict, compact: bool) -
     )
 
 
-def _status_group(family: Family, status: dict, compact: bool, columns: int) -> str:
-    rows = [
-        _status_row(family, p, status, compact)
-        for p in (*family.packages, *family.works_with)
-    ]
+def _status_body(
+    css: str, attr: str, family: Family, title: str, rows: list[str], columns: int
+) -> str:
     head = (
-        f'<tr class="cb-status-group"><th scope="colgroup" colspan="{columns}">'
-        f"{_e(family.name)}</th></tr>"
+        f'<tr class="cb-status-group"><th scope="rowgroup" colspan="{columns}">'
+        f"{_e(title)}</th></tr>"
     )
-    return "\n".join(
-        [
-            f'<tbody class="cb-status-family" data-status-family="{_e(family.id)}">',
-            head,
-            *rows,
-            "</tbody>",
-        ]
-    )
+    open_tag = f'<tbody class="{css}" {attr}="{_e(family.id)}">'
+    return "\n".join([open_tag, head, *rows, "</tbody>"])
+
+
+def _status_group(family: Family, status: dict, compact: bool, columns: int) -> str:
+    def rows(packages: Sequence[Package]) -> list[str]:
+        return [_status_row(family, p, status, compact) for p in packages]
+
+    groups = [
+        _status_body(
+            "cb-status-family",
+            "data-status-family",
+            family,
+            family.name,
+            rows(family.packages),
+            columns,
+        )
+    ]
+    if family.works_with:
+        groups.append(
+            _status_body(
+                "cb-status-works-with",
+                "data-status-works-with",
+                family,
+                "Works with",
+                rows(family.works_with),
+                columns,
+            )
+        )
+    return "\n".join(groups)
 
 
 def render_status(
@@ -356,13 +387,17 @@ def site_root(docname: str) -> str:
 
 
 class _CloudbrineDirective(SphinxDirective):
-    """Base: load both data files, track them as dependencies, return raw HTML."""
+    """Base: load data files, track them as dependencies, return raw HTML."""
 
-    def _load(self) -> tuple[tuple[Family, ...], dict]:
-        data = Path(self.env.srcdir) / DATA_DIR
-        for name in ("packages.yaml", "status.json"):
-            self.env.note_dependency(str(data / name))
-        return load_families(data / "packages.yaml"), load_status(data / "status.json")
+    def _families(self) -> tuple[Family, ...]:
+        path = Path(self.env.srcdir) / DATA_DIR / "packages.yaml"
+        self.env.note_dependency(str(path))
+        return load_families(path)
+
+    def _status(self) -> dict:
+        path = Path(self.env.srcdir) / DATA_DIR / "status.json"
+        self.env.note_dependency(str(path))
+        return load_status(path)
 
     def _raw(self, html: str) -> list[nodes.Node]:
         return [nodes.raw("", html, format="html")]
@@ -370,7 +405,7 @@ class _CloudbrineDirective(SphinxDirective):
 
 class FamiliesDirective(_CloudbrineDirective):
     def run(self) -> list[nodes.Node]:
-        families, _ = self._load()
+        families = self._families()
         root = site_root(self.env.docname)
         return self._raw(render_family_cards(families, root=root))
 
@@ -379,7 +414,7 @@ class PackagesDirective(_CloudbrineDirective):
     required_arguments = 1
 
     def run(self) -> list[nodes.Node]:
-        families, _ = self._load()
+        families = self._families()
         by_id = {f.id: f for f in families}
         family_id = self.arguments[0]
         if family_id not in by_id:
@@ -393,7 +428,7 @@ class StatusDirective(_CloudbrineDirective):
     option_spec: ClassVar = {"compact": directives.flag}
 
     def run(self) -> list[nodes.Node]:
-        families, status = self._load()
+        families, status = self._families(), self._status()
         return self._raw(
             render_status(families, status, compact="compact" in self.options)
         )
