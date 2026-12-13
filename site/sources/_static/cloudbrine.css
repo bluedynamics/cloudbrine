@@ -282,3 +282,80 @@
   font-size: 0.85em;
   color: var(--sy-c-light);
 }
+
+/* Family pages: the package list of the cloudbrine-packages directive, one card per package */
+.yue section > .cb-packages {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.yue section > .cb-packages > .cb-package {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sy-c-border);
+  border-radius: 0.5rem;
+  background: var(--sy-c-surface);
+}
+.yue section > .cb-packages .cb-product-name {
+  color: var(--sy-c-bold);
+  font-weight: 600;
+}
+.yue section > .cb-packages .cb-package-name {
+  overflow-wrap: anywhere;
+}
+.yue section > .cb-packages .cb-role {
+  color: var(--sy-c-light);
+  font-size: 0.875rem;
+}
+.yue section > .cb-packages .cb-package-summary {
+  flex-basis: 100%;
+}
+.yue section > .cb-packages .cb-package-links {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0 1rem;
+  font-size: 0.875rem;
+}
+
+/* Family pages: the "Works with" group, outside the family, in dashed cards */
+.yue section > .cb-works-with-label {
+  margin: 1.5rem 0 0;
+  color: var(--sy-c-light);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.yue section > .cb-works-with {
+  margin-top: 0.5rem;
+}
+.yue section > .cb-works-with > .cb-package {
+  border-style: dashed;
+}
+
+/* Status page: the full board, with counts of open issues and PRs in columns three and four.
+   The compact board on the landing page has two columns and keeps its look. */
+.yue .cb-status:has(td:nth-child(4)) .cb-package-name {
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.yue .cb-status th:nth-child(n + 3),
+.yue .cb-status td:nth-child(n + 3) {
+  padding-left: 0.25rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.yue .cb-status th:nth-child(4),
+.yue .cb-status td:nth-child(4) {
+  padding-right: 0;
+}
+.yue .cb-status .cb-na {
+  color: var(--sy-c-light);
+}

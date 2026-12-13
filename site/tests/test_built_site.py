@@ -1,14 +1,18 @@
 import re
 from html import unescape
 
+import pytest
+from cloudbrine import display_name
 from helpers import (
     ALL_PACKAGE_NAMES,
+    FAMILIES,
     REPO,
     canonical,
     element,
     external_resource_hosts,
     pages,
     section,
+    text_of,
     visible_text,
 )
 
@@ -181,14 +185,16 @@ def _claims_rows() -> list[list[str]]:
     return [row.strip().strip("|").split("|") for row in rows[2:]]
 
 
+def _statement(cell: str) -> str:
+    """Statement cell as it reads on the page: link texts and code without markup."""
+    return _plain(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell).replace("`", ""))
+
+
 def test_every_small_thing_is_in_the_claims_register(built_site):
     small_things = section(built_site / "index.html", "small-things")
     items = re.findall(r"<li\b[^>]*>(.*?)</li>", small_things, re.DOTALL)
     assert items
-    statements = {
-        _plain(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cells[0]).replace("`", ""))
-        for cells in _claims_rows()
-    }
+    statements = {_statement(cells[0]) for cells in _claims_rows()}
     for item in items:
         text = _plain(unescape(re.sub(r"<[^>]+>", "", item)))
         assert text in statements, text
@@ -200,3 +206,60 @@ def test_every_claim_has_evidence():
     for cells in rows:
         assert len(cells) == 3, cells
         assert cells[2].strip(), cells
+
+
+def _built_page(cell: str) -> str:
+    """Built file of the page a register row names, such as `index.md` (hero)."""
+    match = re.match(r"\s*`([a-z-]+)\.md`", cell)
+    assert match, cell
+    name = match.group(1)
+    return "index.html" if name == "index" else f"{name}/index.html"
+
+
+def _description(html: str) -> str:
+    match = re.search(r'<meta name="description" content="([^"]*)"', html)
+    assert match, "no page description"
+    return unescape(match.group(1))
+
+
+def _squeezed(text: str) -> str:
+    """Text without any whitespace.
+
+    visible_text() puts a space between text nodes, so inline code in a sentence
+    reads "( zodb-pgjsonb )"; comparing without whitespace absorbs that.
+    """
+    return re.sub(r"\s+", "", _plain(text))
+
+
+def test_every_claim_stands_on_the_page_it_names(built_site):
+    rows = _claims_rows()
+    assert rows
+    missing = []
+    for statement, page, _evidence in rows:
+        html = (built_site / _built_page(page)).read_text()
+        is_description = "(page description)" in page
+        text = _description(html) if is_description else visible_text(html)
+        if _squeezed(_statement(statement)) not in _squeezed(text):
+            missing.append((statement.strip(), page.strip()))
+    assert missing == []
+
+
+@pytest.mark.parametrize("family", FAMILIES, ids=lambda f: f.id)
+def test_family_page(built_site, family):
+    html = (built_site / family.id / "index.html").read_text()
+    assert f"<h1>{family.name}" in html
+    for package in family.packages:
+        item = text_of(html, f'data-package="{package.name}"')
+        assert display_name(family, package) in item and package.name in item
+    assert section(built_site / family.id / "index.html", "how-the-parts-work-together")
+
+
+def test_deployment_page_lists_the_plone_packages_as_external(built_site):
+    html = (built_site / "deployment" / "index.html").read_text()
+    assert "Works with" in html and "plone.github.io/plone.observability" in html
+
+
+def test_status_page_lists_all_twelve(built_site):
+    html = (built_site / "status" / "index.html").read_text()
+    assert html.count('data-package="') == 12
+    assert "Issues" in html and "PRs" in html
