@@ -100,6 +100,14 @@ def test_all_content_pages_are_built(built_site):
     assert set(CONTENT_PAGES) <= built
 
 
+def test_no_page_links_to_a_generated_index(built_site):
+    assert not (built_site / "genindex").exists()
+    for page in pages(built_site):
+        html = page.read_text()
+        assert "genindex" not in html, page
+        assert 'rel="index"' not in html, page
+
+
 def test_footer_links_resolve_relative_to_each_page(built_site):
     expected = {"index.html": "about/", "about/index.html": "", "database/index.html": "../about/"}
     for name, prefix in expected.items():

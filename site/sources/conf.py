@@ -7,8 +7,8 @@ project = "Cloudbrine"
 copyright = "2026, Klein & Partner KG"
 author = "Klein & Partner KG"
 
-extensions = ["myst_parser", "sphinx_design", "sphinx_copybutton", "cloudbrine"]
-myst_enable_extensions = ["deflist", "colon_fence", "fieldlist"]
+extensions = ["myst_parser", "sphinx_copybutton", "cloudbrine"]
+myst_enable_extensions = ["colon_fence"]
 
 templates_path = ["_templates"]
 html_static_path = ["_static"]
@@ -21,6 +21,7 @@ html_logo = "_static/logo.png"
 html_favicon = "_static/favicon.ico"
 html_copy_source = False
 html_show_sourcelink = False
+html_use_index = False
 
 html_theme_options = {
     "logo_target": "/",
