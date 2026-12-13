@@ -1,5 +1,7 @@
+import re
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlparse
 
 from cloudbrine import all_packages, load_families
 
@@ -91,3 +93,123 @@ def element(html: str, marker: str) -> str:
 def text_of(html: str, marker: str) -> str:
     """Visible text of that element, text nodes joined by single spaces."""
     return " ".join(_collect(html, marker).texts)
+
+
+OWN_HOST = "cloudbrine.org"
+RESOURCE_TAGS = frozenset({"script", "img", "iframe", "source", "video", "audio"})
+RESOURCE_RELS = frozenset(
+    {
+        "stylesheet",
+        "preload",
+        "modulepreload",
+        "preconnect",
+        "dns-prefetch",
+        "icon",
+        "apple-touch-icon",
+        "manifest",
+    }
+)
+URL_IN_CODE = re.compile(r"https?://[^\s\"'()<>\\]+")
+
+
+def pages(built_site: Path) -> list[Path]:
+    """All HTML files of the built site, sorted."""
+    return sorted(built_site.rglob("*.html"))
+
+
+def section(page: Path, id: str) -> str:
+    """Outer HTML of the element with this ID on a built page."""
+    return element(page.read_text(), f'id="{id}"')
+
+
+class _TextCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.skipping = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.skipping += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.skipping:
+            self.skipping -= 1
+
+    def handle_data(self, data):
+        if not self.skipping:
+            self.parts.append(data)
+
+
+def visible_text(html: str) -> str:
+    """Text nodes of the HTML without script and style content and attributes."""
+    collector = _TextCollector()
+    collector.feed(html)
+    collector.close()
+    return " ".join(" ".join(collector.parts).split())
+
+
+class _LinkCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.canonical: str | None = None
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "link" and values.get("rel") == "canonical":
+            self.canonical = values.get("href")
+
+
+def canonical(page: Path) -> str | None:
+    """Href of the canonical link of a built page."""
+    collector = _LinkCollector()
+    collector.feed(page.read_text())
+    collector.close()
+    return collector.canonical
+
+
+class _ResourceCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.urls: list[str] = []
+        self.code_depth = 0
+
+    def _add_srcset(self, value: str) -> None:
+        for candidate in value.split(","):
+            if candidate.strip():
+                self.urls.append(candidate.split()[0])
+
+    def handle_starttag(self, tag, attrs):
+        values = {k: v or "" for k, v in attrs}
+        if tag in RESOURCE_TAGS:
+            if "src" in values:
+                self.urls.append(values["src"])
+            if "srcset" in values:
+                self._add_srcset(values["srcset"])
+        if tag == "link" and RESOURCE_RELS & set(values.get("rel", "").split()):
+            self.urls.append(values.get("href", ""))
+        if "style" in values:
+            self.urls.extend(URL_IN_CODE.findall(values["style"]))
+        if tag in ("script", "style"):
+            self.code_depth += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.code_depth:
+            self.code_depth -= 1
+
+    def handle_data(self, data):
+        if self.code_depth:
+            self.urls.extend(URL_IN_CODE.findall(data))
+
+
+def external_resource_hosts(html: str) -> set[str]:
+    """Hosts, other than cloudbrine.org, that opening the page would contact."""
+    collector = _ResourceCollector()
+    collector.feed(html)
+    collector.close()
+    hosts = set()
+    for url in collector.urls:
+        host = urlparse(url if "//" in url else "").hostname
+        if host and host != OWN_HOST:
+            hosts.add(host)
+    return hosts
