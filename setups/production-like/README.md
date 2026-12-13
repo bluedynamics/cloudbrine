@@ -32,8 +32,8 @@ Default admin login: **admin / admin1234** (set in `.env`).
 | Volto frontend (optional) | container, `volto` profile | 3000 |
 | Observability (grafana/otel-lgtm) | container | 3001 (Grafana), 4317/4318 (OTLP) |
 
-Ports are offset from `devall` so both setups can run side-by-side without
-clashing.
+The PostgreSQL and Tika ports are offset from `devall`. Both setups use 8080
+for nginx, 8081 for Zope and 3000 for Volto. Run one setup at a time.
 
 ## Volto frontend
 
