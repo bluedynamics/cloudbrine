@@ -360,3 +360,16 @@
 .yue .cb-status .cb-na {
   color: var(--sy-c-light);
 }
+
+/* Get started: the table "What runs where", with narrower cells on small screens */
+@media (max-width: 40rem) {
+  .yue #what-runs-where th,
+  .yue #what-runs-where td {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* About page: the license table of the cloudbrine-licenses directive */
+.yue .cb-licenses th[scope="row"] {
+  font-weight: 400;
+}

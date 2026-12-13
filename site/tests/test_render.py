@@ -4,10 +4,13 @@ from types import SimpleNamespace
 
 from cloudbrine import (
     FamiliesDirective,
+    LicensesDirective,
     PackagesDirective,
     StatusDirective,
+    all_packages,
     load_status,
     render_family_cards,
+    render_licenses,
     render_package_list,
     render_status,
     site_root,
@@ -238,6 +241,27 @@ def test_attribute_values_are_escaped():
     assert "https://github.com/o/r&quot;&amp;x" in render_package_list(family)
 
 
+def test_licenses_have_one_row_per_package_with_name_link_and_license():
+    html = render_licenses(FAMILIES)
+    assert element(html, 'class="cb-licenses"') == html
+    assert len(all_packages(FAMILIES)) == 12
+    assert html.count("data-package=") == 12
+    for package in all_packages(FAMILIES):
+        row = element(html, f'data-package="{package.name}"')
+        assert (
+            f'<a href="https://github.com/{package.repo}">'
+            f'<code class="cb-package-name">{package.name}</code></a>'
+        ) in row, package.name
+        assert f"<td>{package.license}</td>" in row, package.name
+    assert "Cloudbrine" not in html
+
+
+def test_licenses_escape_the_license_text():
+    package = replace(FAMILY["catalog"].packages[0], license="GPL & <later>")
+    html = render_licenses([replace(FAMILY["catalog"], packages=(package,))])
+    assert "<td>GPL &amp; &lt;later&gt;</td>" in html and "<later>" not in html
+
+
 def _directive(cls):
     noted = []
     env = SimpleNamespace(
@@ -257,6 +281,7 @@ def test_only_the_status_directive_depends_on_status_json():
         (FamiliesDirective, ["packages.yaml"]),
         (PackagesDirective, ["packages.yaml"]),
         (StatusDirective, ["packages.yaml", "status.json"]),
+        (LicensesDirective, ["packages.yaml"]),
     ]:
         directive, noted = _directive(cls)
         directive.run()

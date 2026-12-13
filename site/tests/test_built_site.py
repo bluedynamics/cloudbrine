@@ -2,7 +2,7 @@ import re
 from html import unescape
 
 import pytest
-from cloudbrine import display_name
+from cloudbrine import all_packages, display_name
 from helpers import (
     ALL_PACKAGE_NAMES,
     FAMILIES,
@@ -263,3 +263,74 @@ def test_status_page_lists_all_twelve(built_site):
     html = (built_site / "status" / "index.html").read_text()
     assert html.count('data-package="') == 12
     assert "Issues" in html and "PRs" in html
+
+
+def test_get_started_uses_the_commands_of_the_setup(built_site):
+    readme = (REPO / "setups/production-like/README.md").read_text()
+    quick_start = re.search(r"## Quick start\s+```bash\n(.*?)```", readme, re.S).group(1)
+    commands = [line.split("#")[0].strip() for line in quick_start.splitlines() if line.strip()]
+    assert len(commands) >= 4
+    text = visible_text((built_site / "get-started" / "index.html").read_text())
+    for command in commands:
+        assert command in text, command
+
+
+def test_get_started_says_what_is_not_included(built_site):
+    missing = visible_text(section(built_site / "get-started" / "index.html", "not-included"))
+    for word in ["Kubernetes", "cloud-vinyl", "S3", "cdk8s-plone"]:
+        assert word in missing, word
+    text = visible_text((built_site / "get-started" / "index.html").read_text()).lower()
+    assert "whole stack" not in text and "full stack" not in text
+
+
+def test_about_has_publisher_and_legal_sections(built_site):
+    page = built_site / "about" / "index.html"
+    for anchor in ["legal-notice", "privacy", "licenses", "ai", "trademarks"]:
+        assert section(page, anchor), anchor
+    text = visible_text(page.read_text())
+    for needle in ["Klein & Partner KG", "Kirchgasse 6", "6176 Völs", "FN 252787x", "ATU61269629", "office@kleinundpartner.at"]:
+        assert needle in text, needle
+    assert "[TODO" not in text and "[verify]" not in text
+    assert "Google Fonts" not in text and "jsDelivr" not in text
+
+
+def test_about_lists_a_license_for_every_package(built_site):
+    licenses = visible_text(section(built_site / "about" / "index.html", "licenses"))
+    for package in all_packages(FAMILIES):
+        assert package.name in licenses and package.license in licenses, package.name
+    assert "CC BY-SA 4.0" in licenses and "MIT" in licenses
+    assert "Inter" in licenses and "Open Font License" in licenses
+
+
+def test_get_started_shows_local_addresses_as_code_and_links_the_deployment_family(
+    built_site,
+):
+    page = built_site / "get-started" / "index.html"
+    html = page.read_text()
+    assert re.search(r"<code[^>]*>(<span[^>]*>)?http://localhost:8080/Plone<", html)
+    assert 'href="http://localhost' not in html
+    assert 'href="../deployment/"' in section(page, "not-included")
+
+
+def test_about_keeps_out_the_draft_notes_and_the_documentation_sites(built_site):
+    text = visible_text((built_site / "about" / "index.html").read_text())
+    assert "Documentation sites" not in text
+    assert "Nur nötig" not in text and "Entwurf" not in text
+
+
+def test_footer_links_land_on_sections_with_text(built_site):
+    page = built_site / "database" / "index.html"
+    about = (built_site / "about" / "index.html").resolve()
+    for anchor in ("legal-notice", "privacy", "ai"):
+        match = re.search(rf'href="([^"#]*)#{anchor}"', page.read_text())
+        assert match, anchor
+        assert (page.parent / match.group(1) / "index.html").resolve() == about, anchor
+        assert len(visible_text(section(about, anchor))) > 100, anchor
+
+
+def test_font_license_is_served_and_linked_from_the_licenses(built_site):
+    about = built_site / "about" / "index.html"
+    ofl = built_site / "_static/fonts/OFL.txt"
+    assert ofl.is_file()
+    hrefs = re.findall(r'href="([^"]*OFL\.txt)"', section(about, "licenses"))
+    assert [(about.parent / href).resolve() for href in hrefs] == [ofl.resolve()]

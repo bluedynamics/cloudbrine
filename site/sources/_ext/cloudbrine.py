@@ -378,6 +378,23 @@ def render_status(
     return "\n".join(parts)
 
 
+def _license_row(package: Package) -> str:
+    code = f'<code class="cb-package-name">{_e(package.name)}</code>'
+    return (
+        f'<tr class="cb-package" data-package="{_e(package.name)}">'
+        f'<th scope="row"><a href="{_e(_github(package))}">{code}</a></th>'
+        f"<td>{_e(package.license)}</td></tr>"
+    )
+
+
+def render_licenses(families: Sequence[Family]) -> str:
+    rows = "\n".join(_license_row(p) for p in all_packages(families))
+    head = '<th scope="col">Package</th><th scope="col">License</th>'
+    return (
+        f'<table class="cb-licenses">\n<thead><tr>{head}</tr></thead>\n{rows}\n</table>'
+    )
+
+
 # --- Sphinx ---
 
 DATA_DIR = "_data"
@@ -439,9 +456,15 @@ class StatusDirective(_CloudbrineDirective):
         )
 
 
+class LicensesDirective(_CloudbrineDirective):
+    def run(self) -> list[nodes.Node]:
+        return self._raw(render_licenses(self._families()))
+
+
 def setup(app) -> dict:
     app.add_directive("cloudbrine-families", FamiliesDirective)
     app.add_directive("cloudbrine-packages", PackagesDirective)
     app.add_directive("cloudbrine-status", StatusDirective)
+    app.add_directive("cloudbrine-licenses", LicensesDirective)
     app.add_css_file("cloudbrine.css")
     return {"version": "1", "parallel_read_safe": True, "parallel_write_safe": True}
