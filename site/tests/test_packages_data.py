@@ -73,6 +73,35 @@ def test_deployment_has_no_main_package():
             lambda d: d["families"][3]["works_with"][0].update(role="Probes"),
             "plone.observability",
         ),
+        (
+            lambda d: d["families"][0]["packages"][2]["docs_in"][0].pop("url"),
+            "zodb-s3blobs.*missing key 'url'",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][2]["docs_in"][0].update(x=1),
+            "zodb-s3blobs.*unknown key 'x'",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][2]["docs_in"].append("oops"),
+            "zodb-s3blobs.*docs_in.*mapping",
+        ),
+        (
+            lambda d: d["families"][0].update(packages="oops"),
+            "database.*packages.*list",
+        ),
+        (
+            lambda d: d["families"][0]["packages"].__setitem__(0, "oops"),
+            "database.*mapping",
+        ),
+        (
+            lambda d: d["families"][3]["works_with"].__setitem__(0, "oops"),
+            "deployment.*mapping",
+        ),
+        (lambda d: d["families"].__setitem__(0, "oops"), "families.*mapping"),
+        (
+            lambda d: d["families"][0]["packages"][0].update(repo=5),
+            "zodb-pgjsonb.*repo",
+        ),
     ],
 )
 def test_broken_entries_are_named(tmp_path, mutate, needle):
@@ -80,5 +109,20 @@ def test_broken_entries_are_named(tmp_path, mutate, needle):
     mutate(data)
     broken = tmp_path / "packages.yaml"
     broken.write_text(yaml.safe_dump(data))
+    with pytest.raises(DataError, match=needle):
+        load_families(broken)
+
+
+@pytest.mark.parametrize(
+    "text, needle",
+    [
+        ("", "families"),
+        ("other: 1\n", "families"),
+        ("families: oops\n", "families.*list"),
+    ],
+)
+def test_broken_file_structure_is_reported(tmp_path, text, needle):
+    broken = tmp_path / "packages.yaml"
+    broken.write_text(text)
     with pytest.raises(DataError, match=needle):
         load_families(broken)
