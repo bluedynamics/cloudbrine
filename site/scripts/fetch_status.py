@@ -8,6 +8,7 @@ import http.client
 import json
 import os
 import sys
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
@@ -27,6 +28,24 @@ USER_AGENT = "status-fetcher"
 TIMEOUT = 10
 
 
+class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only to the same host over https.
+
+    urllib copies every header, the token included, onto the redirected
+    request whatever the new host is. Refusing other targets keeps the token
+    on the host it was meant for.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if new.scheme != "https" or new.netloc != old.netloc:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SameHostRedirect)
+
+
 def default_http(method, url, *, headers=None, body=None):
     """Send one request and return the parsed JSON, or None on any failure."""
     if not url.startswith("https://"):
@@ -40,7 +59,7 @@ def default_http(method, url, *, headers=None, body=None):
         url, data=data, headers=all_headers, method=method
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        with _OPENER.open(request, timeout=TIMEOUT) as response:
             return json.loads(response.read())
     except (OSError, ValueError, http.client.HTTPException):
         return None

@@ -1,4 +1,5 @@
 import json
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -98,17 +99,14 @@ def test_not_strict_writes_partial_data(tmp_path, monkeypatch, capsys):
     assert "versions 0/12, counts 0/12" in capsys.readouterr().out
 
 
-def _auth_by_host(http):
-    return [
-        (url, headers.get("Authorization"))
-        for url, headers in http.headers
-    ]
+def _authorization_per_request(http):
+    return [(url, headers.get("Authorization")) for url, headers in http.headers]
 
 
 def test_token_goes_to_github_only():
     http = FakeHttp({})
     collect(FAMILIES, http, token="secret", now=NOW)
-    seen = _auth_by_host(http)
+    seen = _authorization_per_request(http)
     pypi = [auth for url, auth in seen if url.startswith("https://pypi.org/")]
     github = [auth for url, auth in seen if url.startswith("https://api.github.com/")]
     assert pypi and github
@@ -120,7 +118,7 @@ def test_no_authorization_header_without_token():
     http = FakeHttp({})
     collect(FAMILIES, http, token=None, now=NOW)
     assert http.headers
-    assert all(auth is None for _, auth in _auth_by_host(http))
+    assert all(auth is None for _, auth in _authorization_per_request(http))
 
 
 def test_user_agent_is_fixed_on_every_request():
@@ -176,13 +174,13 @@ def test_default_http_returns_none_when_request_fails(monkeypatch):
     def boom(request, timeout):
         raise OSError("down")
 
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(fetch_status._OPENER, "open", boom)
     assert default_http("GET", "https://pypi.org/pypi/x/json") is None
 
 
 def test_default_http_returns_none_for_non_json(monkeypatch):
     monkeypatch.setattr(
-        urllib.request, "urlopen", lambda request, timeout: _Response(b"<html>")
+        fetch_status._OPENER, "open", lambda request, timeout: _Response(b"<html>")
     )
     assert default_http("GET", "https://pypi.org/pypi/x/json") is None
 
@@ -195,7 +193,7 @@ def test_default_http_parses_json_and_sends_body(monkeypatch):
         sent["timeout"] = timeout
         return _Response(b'{"ok": 1}')
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    monkeypatch.setattr(fetch_status._OPENER, "open", fake)
     answer = default_http(
         "POST", "https://api.github.com/graphql", headers={"X": "y"}, body={"query": "q"}
     )
@@ -209,5 +207,55 @@ def test_default_http_refuses_non_https(monkeypatch):
     def boom(request, timeout):
         raise AssertionError("must not open")
 
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(fetch_status._OPENER, "open", boom)
     assert default_http("GET", "file:///etc/passwd") is None
+
+
+def _redirect(new_url):
+    handler = fetch_status._SameHostRedirect()
+    request = urllib.request.Request(
+        "https://api.github.com/repos/old/name/releases/latest",
+        headers={"Authorization": "Bearer secret"},
+    )
+    return handler.redirect_request(
+        request, None, 301, "Moved", {"Location": new_url}, new_url
+    )
+
+
+def test_redirect_on_same_host_is_followed_with_header():
+    new_url = "https://api.github.com/repositories/1/releases/latest"
+    follow = _redirect(new_url)
+    assert follow.full_url == new_url
+    assert follow.get_header("Authorization") == "Bearer secret"
+
+
+def test_redirect_to_another_host_is_not_followed():
+    assert _redirect("https://example.org/steal") is None
+
+
+def test_redirect_to_http_on_same_host_is_not_followed():
+    assert _redirect("http://api.github.com/repositories/1") is None
+
+
+def test_malformed_version_answers_become_none():
+    http = FakeHttp(
+        {
+            "https://pypi.org/pypi/zodb-pgjsonb/json": ["not", "a", "dict"],
+            "https://pypi.org/pypi/zodb-json-codec/json": {"nope": 1},
+            "https://api.github.com/repos/bluedynamics/cloud-vinyl/releases/latest": {
+                "name": "no tag"
+            },
+        }
+    )
+    result = collect(FAMILIES, http, token=None, now=NOW)
+    assert result["packages"]["bluedynamics/zodb-pgjsonb"]["version"] is None
+    assert result["packages"]["bluedynamics/zodb-json-codec"]["version"] is None
+    assert result["packages"]["bluedynamics/cloud-vinyl"]["version"] is None
+
+
+def test_graphql_errors_next_to_partial_data_keep_the_good_counts():
+    answer = graphql_answer(issues=3, prs=1, missing=("r0",))
+    answer["errors"] = [{"message": "Could not resolve to a Repository"}]
+    result = collect(FAMILIES, FakeHttp({GRAPHQL: answer}), token="t", now=NOW)
+    assert result["packages"]["bluedynamics/zodb-pgjsonb"]["issues"] is None
+    assert result["packages"]["bluedynamics/zodb-json-codec"]["issues"] == 3
