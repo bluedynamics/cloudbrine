@@ -1,10 +1,18 @@
 """Package data and naming rule for the cloudbrine.org site."""
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
+from typing import ClassVar
 
 import yaml
+from docutils import nodes
+from docutils.parsers.rst import directives
+from sphinx.util.docutils import SphinxDirective
+
+# --- data ---
 
 
 class DataError(ValueError):
@@ -124,6 +132,9 @@ def all_packages(families: Sequence[Family]) -> tuple[Package, ...]:
     return tuple(p for f in families for p in (*f.packages, *f.works_with))
 
 
+# --- names ---
+
+
 def display_name(family: Family, package: Package) -> str:
     if package.own_name:
         return package.name
@@ -136,3 +147,261 @@ def paired_name(family: Family, package: Package) -> str:
     if package.own_name:
         return package.name
     return f"{display_name(family, package)} ({package.name})"
+
+
+# --- status data ---
+
+MISSING = "n/a"
+
+
+def load_status(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text())
+
+
+# --- rendering ---
+
+
+def _e(value: object) -> str:
+    return escape(str(value))
+
+
+def _link(url: str, text: str) -> str:
+    return f'<a href="{_e(url)}">{_e(text)}</a>'
+
+
+def _github(package: Package) -> str:
+    return f"https://github.com/{package.repo}"
+
+
+def _docs_links(package: Package) -> list[str]:
+    """Links to the documentation of a package, wherever it lives."""
+    if package.docs:
+        return [_link(package.docs, "Docs")]
+    links = [_link(url, title) for title, url in package.docs_in]
+    return [*links, _link(f"{_github(package)}#readme", "README")]
+
+
+def _package_links(package: Package) -> str:
+    links = _docs_links(package)
+    links.append(_link(_github(package), "GitHub"))
+    if package.pypi:
+        links.append(_link(f"https://pypi.org/project/{package.pypi}/", "PyPI"))
+    return " ".join(links)
+
+
+def _label(family: Family, package: Package) -> str:
+    """Name of a package: its display name, or its plain name outside the family."""
+    if package in family.packages:
+        return display_name(family, package)
+    return package.name
+
+
+def _name_html(family: Family, package: Package) -> str:
+    label = _label(family, package)
+    if label == package.name:
+        return f'<span class="cb-package-name"><code>{_e(label)}</code></span>'
+    return (
+        f'<span class="cb-package-name">{_e(label)}</span> '
+        f"<code>{_e(package.name)}</code>"
+    )
+
+
+def _card_row(family: Family, package: Package) -> str:
+    role = None
+    if package.role:
+        role = package.role
+    elif package in family.packages:
+        role = family.name.split()[-1]
+    parts = []
+    if role:
+        parts.append(f'<span class="cb-role">{_e(role)}</span>')
+    parts.append(f"<code>{_e(package.name)}</code>")
+    if package.docs:
+        parts.append(_link(package.docs, "Docs"))
+    return (
+        f'<li class="cb-package" data-package="{_e(package.name)}">'
+        f"{' '.join(parts)}</li>"
+    )
+
+
+def _card_list(family: Family, packages: Sequence[Package], extra: str = "") -> str:
+    rows = "\n".join(_card_row(family, p) for p in packages)
+    return f'<ul class="cb-packages{extra}">\n{rows}\n</ul>'
+
+
+def _family_card(family: Family, root: str) -> str:
+    parts = [
+        f'<article class="cb-family" data-family="{_e(family.id)}">',
+        f'<h3 class="cb-family-name">{_e(family.name)}</h3>',
+        f'<p class="cb-family-tagline">{_e(family.tagline)}</p>',
+        _card_list(family, family.packages),
+    ]
+    if family.works_with:
+        parts.append('<p class="cb-works-with-label">Works with</p>')
+        parts.append(_card_list(family, family.works_with, " cb-works-with"))
+    link = _link(f"{root}{family.id}/", f"About {family.name}")
+    parts.append(f'<p class="cb-family-more">{link}</p>')
+    parts.append("</article>")
+    return "\n".join(parts)
+
+
+def render_family_cards(families: Sequence[Family], *, root: str = "") -> str:
+    cards = "\n".join(_family_card(f, root) for f in families)
+    return f'<div class="cb-families">\n{cards}\n</div>'
+
+
+def _list_entry(family: Family, package: Package) -> str:
+    parts = [_name_html(family, package)]
+    if package.own_name and package.role:
+        parts.append(f'<span class="cb-role">{_e(package.role)}</span>')
+    parts.append(f'<span class="cb-package-summary">{_e(package.summary)}</span>')
+    parts.append(f'<span class="cb-package-links">{_package_links(package)}</span>')
+    return (
+        f'<li class="cb-package" data-package="{_e(package.name)}">'
+        f"{' '.join(parts)}</li>"
+    )
+
+
+def _entry_list(family: Family, packages: Sequence[Package], extra: str = "") -> str:
+    entries = "\n".join(_list_entry(family, p) for p in packages)
+    return f'<ul class="cb-packages{extra}">\n{entries}\n</ul>'
+
+
+def render_package_list(family: Family) -> str:
+    parts = [_entry_list(family, family.packages)]
+    if family.works_with:
+        parts.append('<p class="cb-works-with-label">Works with</p>')
+        parts.append(_entry_list(family, family.works_with, " cb-works-with"))
+    return "\n".join(parts)
+
+
+def _count_cell(package: Package, entry: dict, key: str, path: str) -> str:
+    value = entry.get(key)
+    if value is None:
+        return f'<td class="cb-na">{MISSING}</td>'
+    return f"<td>{_link(f'{_github(package)}/{path}', value)}</td>"
+
+
+def _status_row(family: Family, package: Package, status: dict, compact: bool) -> str:
+    entry = status.get("packages", {}).get(package.repo, {})
+    version = entry.get("version")
+    cells = [
+        f'<th scope="row">{_name_html(family, package)}</th>',
+        f"<td>{_e(version) if version is not None else MISSING}</td>",
+    ]
+    if not compact:
+        cells.append(_count_cell(package, entry, "issues", "issues"))
+        cells.append(_count_cell(package, entry, "prs", "pulls"))
+    return (
+        f'<tr class="cb-package" data-package="{_e(package.name)}">'
+        f"{''.join(cells)}</tr>"
+    )
+
+
+def _status_group(family: Family, status: dict, compact: bool, columns: int) -> str:
+    rows = [
+        _status_row(family, p, status, compact)
+        for p in (*family.packages, *family.works_with)
+    ]
+    head = (
+        f'<tr class="cb-status-group"><th scope="colgroup" colspan="{columns}">'
+        f"{_e(family.name)}</th></tr>"
+    )
+    return "\n".join(
+        [
+            f'<tbody class="cb-status-family" data-status-family="{_e(family.id)}">',
+            head,
+            *rows,
+            "</tbody>",
+        ]
+    )
+
+
+def render_status(
+    families: Sequence[Family], status: dict, *, compact: bool = False
+) -> str:
+    titles = (
+        ["Package", "Version"] if compact else ["Package", "Version", "Issues", "PRs"]
+    )
+    head = "".join(f'<th scope="col">{title}</th>' for title in titles)
+    groups = "\n".join(_status_group(f, status, compact, len(titles)) for f in families)
+    parts = [
+        '<table class="cb-status">',
+        f"<thead><tr>{head}</tr></thead>",
+        groups,
+        "</table>",
+    ]
+    generated = status.get("generated")
+    if generated:
+        parts.append(
+            f'<p class="cb-status-updated">Updated '
+            f'<time datetime="{_e(generated)}">{_e(generated[:10])}</time></p>'
+        )
+    return "\n".join(parts)
+
+
+# --- Sphinx ---
+
+DATA_DIR = "_data"
+
+
+def site_root(docname: str) -> str:
+    """Relative path from the page of a document to the site root (dirhtml)."""
+    parts = docname.split("/")
+    if parts[-1] == "index":
+        parts = parts[:-1]
+    return "../" * len(parts)
+
+
+class _CloudbrineDirective(SphinxDirective):
+    """Base: load both data files, track them as dependencies, return raw HTML."""
+
+    def _load(self) -> tuple[tuple[Family, ...], dict]:
+        data = Path(self.env.srcdir) / DATA_DIR
+        for name in ("packages.yaml", "status.json"):
+            self.env.note_dependency(str(data / name))
+        return load_families(data / "packages.yaml"), load_status(data / "status.json")
+
+    def _raw(self, html: str) -> list[nodes.Node]:
+        return [nodes.raw("", html, format="html")]
+
+
+class FamiliesDirective(_CloudbrineDirective):
+    def run(self) -> list[nodes.Node]:
+        families, _ = self._load()
+        root = site_root(self.env.docname)
+        return self._raw(render_family_cards(families, root=root))
+
+
+class PackagesDirective(_CloudbrineDirective):
+    required_arguments = 1
+
+    def run(self) -> list[nodes.Node]:
+        families, _ = self._load()
+        by_id = {f.id: f for f in families}
+        family_id = self.arguments[0]
+        if family_id not in by_id:
+            raise self.error(
+                f"unknown family {family_id!r}; valid ids: {', '.join(by_id)}"
+            )
+        return self._raw(render_package_list(by_id[family_id]))
+
+
+class StatusDirective(_CloudbrineDirective):
+    option_spec: ClassVar = {"compact": directives.flag}
+
+    def run(self) -> list[nodes.Node]:
+        families, status = self._load()
+        return self._raw(
+            render_status(families, status, compact="compact" in self.options)
+        )
+
+
+def setup(app) -> dict:
+    app.add_directive("cloudbrine-families", FamiliesDirective)
+    app.add_directive("cloudbrine-packages", PackagesDirective)
+    app.add_directive("cloudbrine-status", StatusDirective)
+    app.add_css_file("cloudbrine.css")
+    return {"version": "1", "parallel_read_safe": True, "parallel_write_safe": True}
