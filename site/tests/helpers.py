@@ -96,7 +96,9 @@ def text_of(html: str, marker: str) -> str:
 
 
 OWN_HOST = "cloudbrine.org"
-RESOURCE_TAGS = frozenset({"script", "img", "iframe", "source", "video", "audio"})
+RESOURCE_TAGS = frozenset(
+    {"script", "img", "iframe", "source", "video", "audio", "embed", "track"}
+)
 RESOURCE_RELS = frozenset(
     {
         "stylesheet",
@@ -104,12 +106,16 @@ RESOURCE_RELS = frozenset(
         "modulepreload",
         "preconnect",
         "dns-prefetch",
+        "prefetch",
         "icon",
         "apple-touch-icon",
         "manifest",
     }
 )
-URL_IN_CODE = re.compile(r"https?://[^\s\"'()<>\\]+")
+URL_IN_SCRIPT = re.compile(r"https?://[^\s\"'()<>\\]+", re.IGNORECASE)
+URL_IN_CSS = re.compile(
+    r"""(?:url\(\s*["']?|@import\s+["']?)((?:https?:)?//[^)"'\s;]+)""", re.IGNORECASE
+)
 
 
 def pages(built_site: Path) -> list[Path]:
@@ -119,7 +125,7 @@ def pages(built_site: Path) -> list[Path]:
 
 def section(page: Path, id: str) -> str:
     """Outer HTML of the element with this ID on a built page."""
-    return element(page.read_text(), f'id="{id}"')
+    return element(page.read_text(), f' id="{id}"')
 
 
 class _TextCollector(HTMLParser):
@@ -172,7 +178,7 @@ class _ResourceCollector(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.urls: list[str] = []
-        self.code_depth = 0
+        self.code_tag: str | None = None
 
     def _add_srcset(self, value: str) -> None:
         for candidate in value.split(","):
@@ -181,25 +187,40 @@ class _ResourceCollector(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = {k: v or "" for k, v in attrs}
-        if tag in RESOURCE_TAGS:
-            if "src" in values:
-                self.urls.append(values["src"])
-            if "srcset" in values:
-                self._add_srcset(values["srcset"])
-        if tag == "link" and RESOURCE_RELS & set(values.get("rel", "").split()):
-            self.urls.append(values.get("href", ""))
+        if tag in RESOURCE_TAGS and "src" in values:
+            self.urls.append(values["src"])
+        if tag in ("img", "source") and "srcset" in values:
+            self._add_srcset(values["srcset"])
+        if tag == "input" and values.get("type", "").lower() == "image":
+            self.urls.append(values.get("src", ""))
+        if tag == "video" and "poster" in values:
+            self.urls.append(values["poster"])
+        if tag == "object" and "data" in values:
+            self.urls.append(values["data"])
+        if tag == "image":
+            self.urls.extend(values.get(k, "") for k in ("href", "xlink:href"))
+        if tag == "link":
+            rels = set(values.get("rel", "").lower().split())
+            if RESOURCE_RELS & rels:
+                self.urls.append(values.get("href", ""))
+            if "imagesrcset" in values:
+                self._add_srcset(values["imagesrcset"])
         if "style" in values:
-            self.urls.extend(URL_IN_CODE.findall(values["style"]))
+            self.urls.extend(URL_IN_CSS.findall(values["style"]))
+            self.urls.extend(URL_IN_SCRIPT.findall(values["style"]))
         if tag in ("script", "style"):
-            self.code_depth += 1
+            self.code_tag = tag
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style") and self.code_depth:
-            self.code_depth -= 1
+        if tag == self.code_tag:
+            self.code_tag = None
 
     def handle_data(self, data):
-        if self.code_depth:
-            self.urls.extend(URL_IN_CODE.findall(data))
+        if self.code_tag == "script":
+            self.urls.extend(URL_IN_SCRIPT.findall(data.replace("\\/", "/")))
+        elif self.code_tag == "style":
+            self.urls.extend(URL_IN_CSS.findall(data))
+            self.urls.extend(URL_IN_SCRIPT.findall(data))
 
 
 def external_resource_hosts(html: str) -> set[str]:

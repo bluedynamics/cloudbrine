@@ -2,6 +2,23 @@ import re
 
 from helpers import canonical, external_resource_hosts, pages, visible_text
 
+CONTENT_PAGES = (
+    "index.html",
+    *(
+        f"{name}/index.html"
+        for name in (
+            "database",
+            "catalog",
+            "imagescaling",
+            "deployment",
+            "get-started",
+            "status",
+            "about",
+        )
+    ),
+)
+
+
 
 def test_no_page_loads_third_party_resources(built_site):
     offenders = {
@@ -61,10 +78,31 @@ def test_canonical_points_to_the_domain(built_site):
     assert canonical(built_site / "about" / "index.html") == "https://cloudbrine.org/about/"
 
 
-def test_every_page_links_the_apple_touch_icon(built_site):
-    assert (built_site / "_static/apple-touch-icon.png").is_file()
+def test_all_content_pages_are_built(built_site):
+    built = {str(p.relative_to(built_site)) for p in pages(built_site)}
+    assert set(CONTENT_PAGES) <= built
+
+
+def test_footer_links_resolve_relative_to_each_page(built_site):
+    expected = {"index.html": "about/", "about/index.html": "", "database/index.html": "../about/"}
+    for name, prefix in expected.items():
+        html = (built_site / name).read_text()
+        for anchor in ("legal-notice", "privacy", "ai"):
+            assert f'href="{prefix}#{anchor}"' in html, (name, anchor)
     for page in pages(built_site):
-        assert 'rel="apple-touch-icon"' in page.read_text(), page
+        assert (
+            "Plone and the Plone logo are registered trademarks of the Plone Foundation."
+            in page.read_text()
+        ), page
+
+
+def test_every_page_links_the_apple_touch_icon(built_site):
+    icon = built_site / "_static/apple-touch-icon.png"
+    assert icon.is_file()
+    for page in pages(built_site):
+        match = re.search(r'<link rel="apple-touch-icon" href="([^"]*)"', page.read_text())
+        assert match, page
+        assert (page.parent / match.group(1)).resolve() == icon.resolve(), page
 
 
 def test_navigation_links_resolve_relative_to_each_page(built_site):
