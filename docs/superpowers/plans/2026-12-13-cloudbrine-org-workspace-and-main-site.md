@@ -68,6 +68,7 @@ site/sources/_static/cloudbrine.css  hero.webp  logo.png  favicon.ico  apple-tou
 site/sources/_static/fonts/inter-latin-wght-normal.woff2  OFL.txt   Schrift Inter mit ihrer Lizenz
 site/sources/_templates/partials/webfonts.html          bindet Inter aus _static ein statt von Google Fonts
 site/sources/_templates/components/foot-copyright.html   Fuß mit Herausgeber, KI-Hinweis, Rechtslinks
+site/sources/_templates/partials/extra-head.html        bindet das Apple-Touch-Icon ein
 ```
 
 ---
@@ -627,7 +628,7 @@ git commit -m "feat(site): fetch status data at build time" -m "Assisted-by: <Mo
 ### Task 5: Sphinx-Gerüst, Theme, Fuß, Bilder
 
 **Files:**
-- Create: `site/sources/conf.py`, `site/sources/index.md` (zunächst Überschrift und verstecktes Inhaltsverzeichnis), die sieben Unterseiten `database.md`, `catalog.md`, `imagescaling.md`, `deployment.md`, `status.md`, `get-started.md`, `about.md` (zunächst jede nur mit ihrer Überschrift), `site/sources/_static/cloudbrine.css`, die fünf Bilddateien, `site/sources/_static/fonts/inter-latin-wght-normal.woff2`, `site/sources/_static/fonts/OFL.txt`, `site/sources/_templates/partials/webfonts.html`, `site/sources/_templates/components/foot-copyright.html`
+- Create: `site/sources/conf.py`, `site/sources/index.md` (zunächst Überschrift und verstecktes Inhaltsverzeichnis), die sieben Unterseiten `database.md`, `catalog.md`, `imagescaling.md`, `deployment.md`, `status.md`, `get-started.md`, `about.md` (zunächst jede nur mit ihrer Überschrift), `site/sources/_static/cloudbrine.css`, die fünf Bilddateien, `site/sources/_static/fonts/inter-latin-wght-normal.woff2`, `site/sources/_static/fonts/OFL.txt`, `site/sources/_templates/partials/webfonts.html`, `site/sources/_templates/partials/extra-head.html`, `site/sources/_templates/components/foot-copyright.html`
 - Modify: `site/tests/conftest.py`, `site/tests/helpers.py`
 - Test: `site/tests/test_built_site.py`
 
@@ -639,7 +640,7 @@ git commit -m "feat(site): fetch status data at build time" -m "Assisted-by: <Mo
 
 - [ ] **Step 1: Failing tests schreiben**
 
-`external_resource_hosts` wertet mit `html.parser` aus: `src` und `srcset` von `script`, `img`, `iframe`, `source`, `video`, `audio`; `href` von `link`, wenn `rel` eines von `stylesheet`, `preload`, `modulepreload`, `preconnect`, `dns-prefetch`, `icon`, `apple-touch-icon`, `manifest` enthält; jede `http(s)://`-Adresse im Inhalt von `script`- und `style`-Elementen und in `style`-Attributen. Zurück kommen die Hostnamen außer `cloudbrine.org`.
+`external_resource_hosts` wertet mit `html.parser` aus: `src` und `srcset` von `script`, `img`, `iframe`, `source`, `video`, `audio`; `href` von `link`, wenn `rel` eines von `stylesheet`, `preload`, `modulepreload`, `preconnect`, `dns-prefetch`, `icon`, `apple-touch-icon`, `manifest` enthält; jede `http(s)://`-Adresse im Inhalt von `script`-Elementen; im Inhalt von `style`-Elementen und in `style`-Attributen jede Adresse in `url(…)` und `@import`, auch ohne Schema (`//host/…`) und in Großschreibung. Zurück kommen die Hostnamen außer `cloudbrine.org`.
 
 ```python
 def test_no_page_loads_third_party_resources(built_site):
@@ -752,6 +753,8 @@ Werte in `conf.py`: `project = "Cloudbrine"`, `copyright = "2026, Klein & Partne
 </div>
 ```
 
+`_templates/partials/extra-head.html` ist der Einhängepunkt des Themes am Ende von `<head>` und enthält eine Zeile: `<link rel="apple-touch-icon" href="{{ pathto('_static/apple-touch-icon.png', 1) }}">`. Ein Test prüft, dass jede Seite den Verweis trägt und er auf die gebaute Datei zeigt.
+
 `cloudbrine.css` setzt `.cb-ai-note` klein und gedämpft. `index.md` bekommt ein verstecktes `toctree` mit allen sieben Unterseiten. Die Seiten existieren von hier an als Gerüst, damit Links auf sie in jedem Task ohne Warnung auflösen. Ihren Inhalt bekommen sie in den Tasks 7 und 8.
 
 - [ ] **Step 5: Tests laufen lassen**
@@ -826,7 +829,7 @@ Expected: FAIL, die Abschnitte fehlen.
 
 Frontmatter `layout: landing` (ohne Seitenleisten) und `description:`. Sieben Abschnitte mit den IDs aus dem Test, Aufbau wie im Mockup neben der Spec. Arbeitsfassung der Texte, sie gehen in Task 10 an Jens:
 
-- `hero` (die H1): "Plone on PostgreSQL, at home on Kubernetes". Darunter: "Cloudbrine is a family of open source add-ons that move Plone's data, catalog and images out of the pickle jar and into infrastructure you already run." Schaltflächen "Get started" (`get-started.md`) und "See how it fits together" (`#fits-together`). Bild `_static/hero.webp` mit Alternativtext.
+- `hero` (die H1): "Plone on PostgreSQL, at home on Kubernetes". Darunter: "Cloudbrine is a family of open source packages for Plone. They move data, catalog and image scaling out of the pickle jar and into PostgreSQL, S3 and Thumbor." (Die erste Fassung versprach "infrastructure you already run". Das trägt für Thumbor nicht.) Schaltflächen "Get started" (`get-started.md`) und "See how it fits together" (`#fits-together`). Bild `_static/hero.webp` mit Alternativtext.
 - `ideas`, drei Karten mit der Klasse `cb-idea`: "Your data, open to SQL" mit Links auf Database und Catalog. "Images without the overhead" mit Links auf Imagescaling und auf Database für `Cloudbrine Database S3 Blobs (zodb-s3blobs)`. "At home on Kubernetes" mit Link auf Deployment.
 - `families`: `{cloudbrine-families}`.
 - `fits-together`: ein `container` mit einem Raster aus verlinkten Kästen in HTML und CSS, kein Mermaid. Kästen wie im Mockup: Vinyl Cache (cloud-vinyl, führt zu Deployment), Plone (Catalog, Imagescaling, Config), Thumbor (Blob Loader, führt zu Imagescaling), PostgreSQL (führt zu Database und Catalog), S3 (führt zu Database), umrahmt von Kubernetes (führt zu Deployment).
@@ -983,7 +986,8 @@ git commit -m "feat(site): add get started and about pages" -m "Assisted-by: <Mo
 ### Task 9: Workflow, Prosa-Prüfung, Links
 
 **Files:**
-- Create: `.github/workflows/site.yaml`, `site/check-prose.sh` (unveränderte Kopie von `sources/zodb-pgjsonb/docs/check-prose.sh` aus dem Haupt-Checkout)
+- Create: `.github/workflows/site.yaml`, `site/check-prose.sh` (unveränderte Kopie von `sources/zodb-pgjsonb/docs/check-prose.sh` aus dem Haupt-Checkout), `site/tests/test_workflow.py`, `site/tests/test_bootstrap_script.py`
+- Modify: `bootstrap-sources.sh`
 
 - [ ] **Step 1: Prosa-Prüfung lokal bestehen**
 
@@ -993,9 +997,62 @@ Expected: Exit 0. Gemeldete Zeilen in den Seiten korrigieren. `about.md` ist aus
 - [ ] **Step 2: Links prüfen**
 
 Run: `site/.venv/bin/sphinx-build -b linkcheck site/sources site/linkcheck; grep -c broken site/linkcheck/output.txt`
-Expected: `0`. Die Prüfung läuft nur lokal, weil sie von der Erreichbarkeit fremder Server abhängt.
+Expected: `0`, sobald das Repo öffentlich ist. Vorher melden Links nach `https://github.com/bluedynamics/cloudbrine` 404, weil das Repo privat ist. Bis dahin gilt die Prüfung als bestanden, wenn nur solche Links als defekt gemeldet sind. Sie stehen im Bericht, und die Prüfung wird in Task 10 nach dem Umschalten wiederholt. Die Prüfung läuft nur lokal, weil sie von der Erreichbarkeit fremder Server abhängt.
 
-- [ ] **Step 3: `site.yaml` anlegen**
+- [ ] **Step 3: Failing tests schreiben**
+
+`site/tests/test_workflow.py`. Die Statusseite sagt "The site is rebuilt every six hours", und das hält nur, solange der Zeitplan des Workflows dazu passt.
+
+```python
+WORKFLOW = REPO / ".github/workflows/site.yaml"
+
+def load_workflow():
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    return workflow, workflow.get("on", workflow.get(True))   # PyYAML liest den Schlüssel `on` als True
+
+def test_schedule_matches_what_the_status_page_says(built_site):
+    _, triggers = load_workflow()
+    assert [entry["cron"] for entry in triggers["schedule"]] == ["17 */6 * * *"]
+    assert "rebuilt every six hours" in visible_text((built_site / "status" / "index.html").read_text())
+
+def test_pull_requests_build_but_do_not_deploy():
+    workflow, triggers = load_workflow()
+    assert "pull_request" in triggers
+    assert workflow["jobs"]["deploy"]["if"] == "github.event_name != 'pull_request'"
+    upload = [s for s in workflow["jobs"]["build"]["steps"] if "upload-pages-artifact" in s.get("uses", "")]
+    assert len(upload) == 1 and upload[0]["if"] == "github.event_name != 'pull_request'"
+```
+
+`site/tests/test_bootstrap_script.py`. "Get started" lässt Besucher `bootstrap-sources.sh` ausführen. Das Skript endet bisher auch nach einem erfolgreichen Lauf mit 141: Unter `pipefail` stirbt `yes` an SIGPIPE, sobald mxdev nicht mehr liest, und dieser Status wird zum Exit-Status.
+
+```python
+def run_bootstrap(tmp_path, stub_exit):
+    stub = tmp_path / "uvx"
+    stub.write_text(f"#!/bin/sh\nhead -c 2 >/dev/null\nexit {stub_exit}\n")
+    stub.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    return subprocess.run(["bash", str(REPO / "bootstrap-sources.sh")], env=env, capture_output=True, timeout=30)
+
+def test_bootstrap_exits_zero_when_mxdev_succeeds(tmp_path):
+    assert run_bootstrap(tmp_path, 0).returncode == 0
+
+def test_bootstrap_passes_on_the_exit_status_of_mxdev(tmp_path):
+    assert run_bootstrap(tmp_path, 3).returncode == 3
+```
+
+Run: `site/.venv/bin/pytest site/tests/test_workflow.py site/tests/test_bootstrap_script.py -v`
+Expected: FAIL. Die Workflow-Datei fehlt, und der erste Test zum Skript meldet 141.
+
+- [ ] **Step 4: `bootstrap-sources.sh` korrigieren**
+
+Der Exit-Status des Skripts ist der von mxdev. Das Ende von `yes` zählt nicht. Schmutzige Checkouts bekommen weiter die Antwort "n". Eigener Commit:
+
+```bash
+git add bootstrap-sources.sh site/tests/test_bootstrap_script.py
+git commit -m "fix: report the exit status of mxdev from bootstrap-sources.sh" -m "Assisted-by: <Modellname>"
+```
+
+- [ ] **Step 5: `site.yaml` anlegen**
 
 ```yaml
 ---
@@ -1004,9 +1061,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "artwork/**", ".github/workflows/site.yaml"]
+    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
   pull_request:
-    paths: ["site/**", "artwork/**", ".github/workflows/site.yaml"]
+    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -1063,10 +1120,10 @@ jobs:
 
 Scheitert "Fetch status data" in einem geplanten Lauf, bricht der Job vor dem Deploy ab und die zuletzt veröffentlichte Site bleibt stehen.
 
-- [ ] **Step 4: Push, PR, Lauf prüfen**
+- [ ] **Step 6: Push, PR, Lauf prüfen**
 
 ```bash
-git add .github/workflows/site.yaml site/check-prose.sh site/sources
+git add .github/workflows/site.yaml site/check-prose.sh site/sources site/tests/test_workflow.py
 git commit -m "ci(site): build, test and deploy the main site" -m "Assisted-by: <Modellname>"
 git push -u origin feat/main-site
 gh pr create --title "feat: cloudbrine.org main site" --body-file <Datei mit englischem PR-Text>
@@ -1118,6 +1175,8 @@ In den Einstellungen des Repos die Sichtbarkeit auf öffentlich stellen. Danach:
 ```bash
 gh repo edit bluedynamics/cloudbrine --description "Cloudbrine: Plone on PostgreSQL, at home on Kubernetes" --homepage https://cloudbrine.org
 ```
+
+Danach die Links erneut prüfen, im Worktree des PRs aus Teil B: `site/.venv/bin/sphinx-build -b linkcheck site/sources site/linkcheck; grep -c broken site/linkcheck/output.txt`. Erwartet: `0`. Links auf Dateien, die erst mit dem PR aus Teil B nach `main` kommen, melden bis zu dessen Merge 404 und werden in Task 11 Step 7 noch einmal geprüft.
 
 ### Task 11: Domain, Pages, Livegang
 
