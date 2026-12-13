@@ -41,3 +41,6 @@ html_theme_options = {
 }
 
 linkcheck_ignore = [r"http://localhost.*"]
+# GitHub creates anchors such as #readme in the browser; the served HTML has no
+# such ids, so a static check cannot see them. The page itself is still requested.
+linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]
