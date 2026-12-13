@@ -36,4 +36,4 @@ A changed image gets a new transaction ID and with it a new URL.
 No cache has to be invalidated.
 For images that are not public, the blob loader brings a handler that asks Plone whether the visitor may see the image.
 
-The documentation of Cloudbrine Imagescaling covers both packages, from the installation to the Thumbor configuration.
+The [documentation of Cloudbrine Imagescaling](https://bluedynamics.github.io/plone-pgthumbor/) covers both packages, from the installation to the Thumbor configuration.

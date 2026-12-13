@@ -281,17 +281,21 @@ def _entry_list(family: Family, packages: Sequence[Package], extra: str = "") ->
 
 
 def render_package_list(family: Family) -> str:
-    parts = [_entry_list(family, family.packages)]
+    parts = ['<div class="cb-package-list">', _entry_list(family, family.packages)]
     if family.works_with:
         parts.append('<p class="cb-works-with-label">Works with</p>')
         parts.append(_entry_list(family, family.works_with, " cb-works-with"))
+    parts.append("</div>")
     return "\n".join(parts)
+
+
+_NA_CELL = f'<td class="cb-na">{MISSING}</td>'
 
 
 def _count_cell(package: Package, entry: dict, key: str, path: str) -> str:
     value = entry.get(key)
     if value is None:
-        return f'<td class="cb-na">{MISSING}</td>'
+        return _NA_CELL
     return f"<td>{_link(f'{_github(package)}/{path}', value)}</td>"
 
 
@@ -300,7 +304,7 @@ def _status_row(family: Family, package: Package, status: dict, compact: bool) -
     version = entry.get("version")
     cells = [
         f'<th scope="row">{_name_html(family, package)}</th>',
-        f"<td>{_e(version) if version is not None else MISSING}</td>",
+        f"<td>{_e(version)}</td>" if version is not None else _NA_CELL,
     ]
     if not compact:
         cells.append(_count_cell(package, entry, "issues", "issues"))
@@ -356,10 +360,11 @@ def render_status(
     titles = (
         ["Package", "Version"] if compact else ["Package", "Version", "Issues", "PRs"]
     )
+    variant = "compact" if compact else "full"
     head = "".join(f'<th scope="col">{title}</th>' for title in titles)
     groups = "\n".join(_status_group(f, status, compact, len(titles)) for f in families)
     parts = [
-        '<table class="cb-status">',
+        f'<table class="cb-status cb-status-{variant}">',
         f"<thead><tr>{head}</tr></thead>",
         groups,
         "</table>",

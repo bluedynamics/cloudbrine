@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -106,6 +107,41 @@ def test_status_without_file_renders(tmp_path):
 def test_compact_status_has_versions_only():
     html = render_status(FAMILIES, {}, compact=True)
     assert "Issues" not in html and "Version" in html
+
+
+def test_missing_version_carries_the_na_marker_on_both_boards():
+    missing = {"version": None, "issues": 1, "prs": 2}
+    present = {"version": "1.0", "issues": 1, "prs": 2}
+    status = {
+        "packages": {
+            "bluedynamics/zodb-pgjsonb": missing,
+            "bluedynamics/plone-pgcatalog": present,
+        }
+    }
+    for compact in (False, True):
+        html = render_status(FAMILIES, status, compact=compact)
+        row = element(html, 'data-package="zodb-pgjsonb"')
+        assert '<td class="cb-na">n/a</td>' in row, compact
+        assert row.count("cb-na") == 1, compact
+        assert "cb-na" not in element(html, 'data-package="plone.pgcatalog"'), compact
+
+
+def _table_classes(html: str) -> set[str]:
+    return set(re.search(r'<table class="([^"]*)"', html).group(1).split())
+
+
+def test_full_and_compact_board_carry_their_own_class():
+    full = render_status(FAMILIES, {})
+    compact = render_status(FAMILIES, {}, compact=True)
+    assert _table_classes(full) == {"cb-status", "cb-status-full"}
+    assert _table_classes(compact) == {"cb-status", "cb-status-compact"}
+
+
+def test_package_list_carries_its_own_class_and_the_card_list_does_not():
+    for family in FAMILIES:
+        html = render_package_list(family)
+        assert element(html, 'class="cb-package-list"') == html, family.id
+    assert "cb-package-list" not in render_family_cards(FAMILIES)
 
 
 def test_site_root_for_dirhtml_documents():

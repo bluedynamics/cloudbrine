@@ -27,8 +27,9 @@ It is written in Rust.
 - Application servers that share the database learn about each commit through PostgreSQL LISTEN/NOTIFY.
 
 Without S3, all blobs go to PostgreSQL.
-With Cloudbrine Database S3 Blobs (`zodb-s3blobs`), blobs below a size threshold stay in PostgreSQL and larger ones go to S3.
-Cloudbrine Database S3 Blobs also wraps other ZODB storages, such as FileStorage and RelStorage.
+With S3 configured, Cloudbrine Database keeps blobs below a size threshold in PostgreSQL and puts larger ones in S3.
+For the S3 access it uses Cloudbrine Database S3 Blobs (`zodb-s3blobs`) as a library.
+Used on its own, Cloudbrine Database S3 Blobs wraps a ZODB storage such as FileStorage or RelStorage and stores its blobs in S3.
 
 Cloudbrine Database Convert (`zodb-convert`) copies data between two ZODB storages.
 It moves an existing FileStorage or RelStorage database to Cloudbrine Database, blobs included.
@@ -36,4 +37,4 @@ An interrupted migration resumes with `--incremental`.
 
 [Cloudbrine Catalog](catalog.md) (`plone.pgcatalog`) builds on Cloudbrine Database and writes the catalog into extra columns of the same rows.
 
-The documentation links above lead to the configuration, the schema and the migration steps.
+The [documentation of Cloudbrine Database](https://bluedynamics.github.io/zodb-pgjsonb/) has the configuration, the schema and the migration steps.
