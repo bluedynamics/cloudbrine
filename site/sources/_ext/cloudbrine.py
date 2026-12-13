@@ -1,4 +1,10 @@
-"""Package data and naming rule for the cloudbrine.org site."""
+"""Sphinx extension of the cloudbrine.org site.
+
+Loads and checks the package data (``_data/packages.yaml``) and the status data
+(``_data/status.json``), applies the naming rule, renders family cards, package
+lists, the status board and the license table as HTML, and adds them to the
+pages through four directives.
+"""
 
 import json
 from collections.abc import Sequence
@@ -6,17 +12,21 @@ from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 from typing import ClassVar
+from urllib.parse import urlsplit
 
 import yaml
 from docutils import nodes
 from docutils.parsers.rst import directives
+from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
+
+logger = logging.getLogger(__name__)
 
 # --- data ---
 
 
 class DataError(ValueError):
-    """The package data file is malformed."""
+    """A data file is malformed."""
 
 
 @dataclass(frozen=True)
@@ -62,12 +72,32 @@ def _check_keys(entry: dict, required: tuple, optional: tuple, label: str) -> No
             raise DataError(f"{label}: missing key {key!r}")
 
 
+def _check_address(value: object, label: str) -> None:
+    parts = urlsplit(value) if isinstance(value, str) else None
+    if parts is None or parts.scheme != "https" or not parts.netloc:
+        raise DataError(f"{label} must be an https:// address")
+
+
 def _build_docs_in(items: object, label: str) -> tuple[tuple[str, str], ...]:
     _require(items, list, f"{label}: docs_in")
     for item in items:
         _require(item, dict, f"{label}: docs_in item")
         _check_keys(item, ("title", "url"), (), f"{label}: docs_in item")
+        _check_address(item["url"], f"{label}: docs_in url")
     return tuple((item["title"], item["url"]) for item in items)
+
+
+def _check_role(entry: dict, in_works_with: bool, label: str) -> None:
+    """The main package of a family has no role key; every other role has text."""
+    if "role" not in entry:
+        return
+    if in_works_with:
+        raise DataError(f"{label}: works_with entries have no role")
+    role = entry["role"]
+    if not isinstance(role, str) or not role.strip():
+        raise DataError(
+            f"{label}: role must not be empty; the main package has no role key"
+        )
 
 
 def _build_package(
@@ -83,10 +113,11 @@ def _build_package(
     repo = entry["repo"]
     if not isinstance(repo, str) or repo.count("/") != 1 or not all(repo.split("/")):
         raise DataError(f"{label}: repo must have the form org/repo")
-    if in_works_with and entry.get("role"):
-        raise DataError(f"{label}: works_with entries have no role")
+    _check_role(entry, in_works_with, label)
     if entry.get("own_name") and not entry.get("role"):
         raise DataError(f"{label}: own_name requires a role")
+    if "docs" in entry:
+        _check_address(entry["docs"], f"{label}: docs")
     docs_in = _build_docs_in(entry.get("docs_in", []), label)
     fields = {k: v for k, v in entry.items() if k != "docs_in"}
     return Package(**fields, docs_in=docs_in)
@@ -118,14 +149,23 @@ def _build_family(entry: dict, seen_ids: set[str], seen_names: set[str]) -> Fami
     )
 
 
-def load_families(path: Path) -> tuple[Family, ...]:
-    data = yaml.safe_load(path.read_text())
+def _build_families(data: object) -> tuple[Family, ...]:
     if not isinstance(data, dict) or "families" not in data:
-        raise DataError(f"{path}: missing key 'families'")
-    _require(data["families"], list, f"{path}: families")
+        raise DataError("missing key 'families'")
+    _require(data["families"], list, "families")
     seen_ids: set[str] = set()
     seen_names: set[str] = set()
     return tuple(_build_family(f, seen_ids, seen_names) for f in data["families"])
+
+
+def load_families(path: Path) -> tuple[Family, ...]:
+    """Families of the data file; a DataError names the file and the entry."""
+    try:
+        return _build_families(yaml.safe_load(path.read_text()))
+    except yaml.YAMLError as error:
+        raise DataError(f"{path}: invalid YAML: {error}") from None
+    except DataError as error:
+        raise DataError(f"{path}: {error}") from None
 
 
 def all_packages(families: Sequence[Family]) -> tuple[Package, ...]:
@@ -154,10 +194,46 @@ def paired_name(family: Family, package: Package) -> str:
 MISSING = "n/a"
 
 
+def _check_status_entry(repo: str, entry: object) -> None:
+    label = f"package {repo}"
+    if not isinstance(entry, dict):
+        raise DataError(f"{label} must be an object")
+    version = entry.get("version")
+    if version is not None and not isinstance(version, str):
+        raise DataError(f"{label}: 'version' must be a string or null")
+    for key in ("issues", "prs"):
+        count = entry.get(key)
+        if count is not None and (
+            isinstance(count, bool) or not isinstance(count, int)
+        ):
+            raise DataError(f"{label}: {key!r} must be a whole number or null")
+
+
+def _check_status(data: object) -> None:
+    if not isinstance(data, dict):
+        raise DataError("must be a JSON object")
+    if not isinstance(data.get("generated", ""), str):
+        raise DataError("'generated' must be a string")
+    packages = data.get("packages", {})
+    if not isinstance(packages, dict):
+        raise DataError("'packages' must be an object")
+    for repo, entry in packages.items():
+        _check_status_entry(repo, entry)
+
+
 def load_status(path: Path) -> dict:
+    """Status data, or {} without a file; a DataError names the file."""
     if not path.exists():
         return {}
-    return json.loads(path.read_text())
+    try:
+        data = json.loads(path.read_text())
+        _check_status(data)
+    except ValueError as error:  # DataError, invalid JSON, invalid UTF-8
+        message = (
+            str(error) if isinstance(error, DataError) else f"invalid JSON: {error}"
+        )
+        raise DataError(f"{path}: {message}") from None
+    return data
 
 
 # --- rendering ---
@@ -461,7 +537,24 @@ class LicensesDirective(_CloudbrineDirective):
         return self._raw(render_licenses(self._families()))
 
 
+def check_data(app) -> None:
+    """Stop the build with one message, naming file and entry, on malformed data.
+
+    Any exception would end in Sphinx's crash report, so the error is logged and
+    the build ends with SystemExit, which Sphinx does not catch. The check runs
+    once, in the main process, before any page is read.
+    """
+    folder = Path(app.srcdir) / DATA_DIR
+    try:
+        load_families(folder / "packages.yaml")
+        load_status(folder / "status.json")
+    except DataError as error:
+        logger.error("%s", error)
+        raise SystemExit(1) from None
+
+
 def setup(app) -> dict:
+    app.connect("builder-inited", check_data)
     app.add_directive("cloudbrine-families", FamiliesDirective)
     app.add_directive("cloudbrine-packages", PackagesDirective)
     app.add_directive("cloudbrine-status", StatusDirective)

@@ -1,8 +1,11 @@
+import json
 import re
 from dataclasses import replace
 from types import SimpleNamespace
 
+import pytest
 from cloudbrine import (
+    DataError,
     FamiliesDirective,
     LicensesDirective,
     PackagesDirective,
@@ -105,6 +108,37 @@ def test_status_shows_zero_as_zero():
 def test_status_without_file_renders(tmp_path):
     assert load_status(tmp_path / "missing.json") == {}
     assert "n/a" in render_status(FAMILIES, {})
+
+
+@pytest.mark.parametrize(
+    "text, needle",
+    [
+        ("{", "invalid JSON"),
+        ("[]", "object"),
+        ('{"generated": 5}', "generated"),
+        ('{"packages": []}', "packages"),
+        ('{"packages": {"o/r": "1.0"}}', "o/r"),
+        ('{"packages": {"o/r": {"version": 1}}}', "o/r.*version"),
+        ('{"packages": {"o/r": {"issues": "3"}}}', "o/r.*issues"),
+        ('{"packages": {"o/r": {"prs": true}}}', "o/r.*prs"),
+    ],
+)
+def test_malformed_status_is_a_data_error_that_names_the_file(tmp_path, text, needle):
+    broken = tmp_path / "status.json"
+    broken.write_text(text)
+    with pytest.raises(DataError, match=needle) as error:
+        load_status(broken)
+    assert str(error.value).startswith(f"{broken}: ")
+
+
+def test_status_with_nulls_and_counts_loads(tmp_path):
+    path = tmp_path / "status.json"
+    status = {
+        "generated": "2026-12-13T12:00:00Z",
+        "packages": {"o/r": {"version": None, "issues": 0, "prs": 2}},
+    }
+    path.write_text(json.dumps(status))
+    assert load_status(path) == status
 
 
 def test_compact_status_has_versions_only():

@@ -102,6 +102,44 @@ def test_deployment_has_no_main_package():
             lambda d: d["families"][0]["packages"][0].update(repo=5),
             "zodb-pgjsonb.*repo",
         ),
+        (
+            lambda d: d["families"][0]["packages"][1].update(role=""),
+            "zodb-json-codec.*role",
+        ),  # an empty role would make a second main package
+        (
+            lambda d: d["families"][0]["packages"][1].update(role="  "),
+            "zodb-json-codec.*role",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][1].update(role=None),
+            "zodb-json-codec.*role",
+        ),
+        (
+            lambda d: d["families"][3]["works_with"][0].update(role=""),
+            "plone.observability.*role",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][0].update(
+                docs="bluedynamics.github.io/zodb-pgjsonb/"
+            ),
+            "zodb-pgjsonb.*docs.*https://",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][0].update(
+                docs="http://bluedynamics.github.io/zodb-pgjsonb/"
+            ),
+            "zodb-pgjsonb.*docs.*https://",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][2]["docs_in"][0].update(
+                url="how-to/configure-s3-blobs.html"
+            ),
+            "zodb-s3blobs.*docs_in.*https://",
+        ),
+        (
+            lambda d: d["families"][3]["works_with"][1].update(docs="https://"),
+            "cookiecutter-zope-instance.*docs.*https://",
+        ),
     ],
 )
 def test_broken_entries_are_named(tmp_path, mutate, needle):
@@ -125,4 +163,21 @@ def test_broken_file_structure_is_reported(tmp_path, text, needle):
     broken = tmp_path / "packages.yaml"
     broken.write_text(text)
     with pytest.raises(DataError, match=needle):
+        load_families(broken)
+
+
+def test_errors_name_the_file(tmp_path):
+    data = yaml.safe_load(DATA.read_text())
+    data["families"][0]["packages"][0].pop("repo")
+    broken = tmp_path / "packages.yaml"
+    broken.write_text(yaml.safe_dump(data))
+    with pytest.raises(DataError) as error:
+        load_families(broken)
+    assert str(error.value).startswith(f"{broken}: package zodb-pgjsonb: ")
+
+
+def test_invalid_yaml_is_a_data_error_that_names_the_file(tmp_path):
+    broken = tmp_path / "packages.yaml"
+    broken.write_text("families: [\n")
+    with pytest.raises(DataError, match="packages.yaml.*YAML"):
         load_families(broken)
