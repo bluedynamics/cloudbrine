@@ -234,3 +234,52 @@ def external_resource_hosts(html: str) -> set[str]:
         if host and host != OWN_HOST:
             hosts.add(host)
     return hosts
+
+
+def unicode_ranges(value: str) -> list[tuple[int, int]]:
+    """Code point spans of a CSS unicode-range value such as U+1F1E6-1F1FF,U+4??."""
+    ranges = []
+    for part in value.split(","):
+        match = re.fullmatch(r"U\+([0-9A-F?]{1,6})(?:-([0-9A-F]{1,6}))?", part.strip().upper())
+        if not match:
+            raise ValueError(f"not a unicode-range: {part!r}")
+        start, end = match.groups()
+        if "?" in start:
+            ranges.append((int(start.replace("?", "0"), 16), int(start.replace("?", "F"), 16)))
+        else:
+            ranges.append((int(start, 16), int(end or start, 16)))
+    return ranges
+
+
+PUBLISHER_NAME = re.compile(r"blue[\s_-]*dynamics", re.IGNORECASE)
+REPOSITORY_ADDRESS = re.compile(r"(?:https?://)?(?:github\.com|ghcr\.io)/bluedynamics(?![\w.-])\S*")
+
+
+def publisher_name_hits(text: str) -> list[str]:
+    """Spellings of the old publisher name outside a lower-case repository address."""
+    return PUBLISHER_NAME.findall(REPOSITORY_ADDRESS.sub(" ", text))
+
+
+class _TargetCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.urls: list[str] = []
+        self.ids: set[str] = set()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        for key in ("href", "src"):
+            if values.get(key) is not None:
+                self.urls.append(values[key])
+        if values.get("id"):
+            self.ids.add(values["id"])
+        if tag == "a" and values.get("name"):
+            self.ids.add(values["name"])
+
+
+def link_targets(html: str) -> tuple[list[str], set[str]]:
+    """The href and src values of a page, and the ids an anchor can point to."""
+    collector = _TargetCollector()
+    collector.feed(html)
+    collector.close()
+    return collector.urls, collector.ids

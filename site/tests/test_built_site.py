@@ -1,18 +1,25 @@
 import re
 from html import unescape
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import pytest
 from cloudbrine import all_packages, display_name
 from helpers import (
     ALL_PACKAGE_NAMES,
     FAMILIES,
+    OWN_HOST,
     REPO,
+    URL_IN_CSS,
     canonical,
     element,
     external_resource_hosts,
+    link_targets,
     pages,
+    publisher_name_hits,
     section,
     text_of,
+    unicode_ranges,
     visible_text,
 )
 
@@ -45,12 +52,84 @@ def test_no_page_loads_third_party_resources(built_site):
     assert {k: v for k, v in offenders.items() if v} == {}
 
 
-def test_css_references_no_foreign_host_except_the_flag_font(built_site):
-    hosts = set()
+# The theme's flag font. Browsers fetch it only for a character in its unicode-range.
+FLAG_FONT_URL = (
+    "https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/"
+    "TwemojiCountryFlags.woff2"
+)
+
+
+def test_the_only_foreign_url_in_css_is_the_flag_font(built_site):
+    urls = set()
     for css in built_site.rglob("*.css"):
-        hosts |= set(re.findall(r"url\(\s*[\"']?(?:https?:)?//([^/)\"']+)", css.read_text()))
-        assert "@import" not in css.read_text(), css
-    assert hosts <= {"cdn.jsdelivr.net"}  # only the theme's flag font
+        text = css.read_text()
+        assert "@import" not in text, css
+        urls |= set(URL_IN_CSS.findall(text))
+    assert urls == {FLAG_FONT_URL}
+
+
+def _flag_font_ranges(built_site) -> list[tuple[int, int]]:
+    """The unicode-range of the @font-face rule that loads the flag font."""
+    for css in built_site.rglob("*.css"):
+        for rule in re.findall(r"@font-face\s*\{([^}]*)\}", css.read_text()):
+            if FLAG_FONT_URL in rule:
+                match = re.search(r"unicode-range\s*:\s*([^;}]+)", rule)
+                assert match, rule  # without a range every page would load the font
+                return unicode_ranges(match.group(1))
+    raise AssertionError("no @font-face rule loads the flag font")
+
+
+def test_no_page_holds_a_character_that_loads_the_flag_font(built_site):
+    ranges = _flag_font_ranges(built_site)
+    assert (0x1F3F4, 0x1F3F4) in ranges  # the black flag, outside the regional letters
+    characters = re.compile(
+        "[" + "".join(f"{re.escape(chr(lo))}-{re.escape(chr(hi))}" for lo, hi in ranges) + "]"
+    )
+    for page in pages(built_site):
+        assert characters.findall(unescape(page.read_text())) == [], page
+
+
+# Foreign hosts in the built scripts, and the markup that makes a browser contact each.
+# A host missing here fails the test: read the new script before you add it.
+SCRIPT_HOSTS = {
+    # shibuya.js fetches stars and forks for a `js-repo-stats` element: the sidebar
+    # repo-stats.html, filled from the theme options github_url or gitlab_url.
+    "api.github.com": "js-repo-stats",
+    "gitlab.com": "js-repo-stats",
+    # shibuya.js loads the icons of every <iconify-icon> element: nav_links and social
+    # links with an icon, the repo stats, the language switch, the "Copy page" menu.
+    "api.iconify.design": "<iconify-icon",
+    "api.simplesvg.com": "<iconify-icon",
+    "api.unisvg.com": "<iconify-icon",
+    # shibuya.js imports turndown from esm.sh when the "Copy page" button (`js-copy`)
+    # is clicked; copy-page-button.html renders it with the theme option show_ai_links
+    # and a link to the page source.
+    "esm.sh": "js-copy",
+    # shibuya.js adds the Carbon ads script for a `js-carbon` element. The sidebar
+    # carbon-ads.html (theme options carbon_ads_code and carbon_ads_placement) writes
+    # the script tag itself, which test_no_page_loads_third_party_resources sees.
+    "cdn.carbonads.com": "js-carbon",
+    # Never requested: license comments (shibuya.js, clipboard.min.js), source
+    # comments (searchtools.js, english-stemmer.js) and SVG namespace URIs.
+    "github.com": None,
+    "clipboardjs.com": None,
+    "developer.mozilla.org": None,
+    "snowballstem.org": None,
+    "www.w3.org": None,
+}
+HOST_IN_SCRIPT = re.compile(
+    r"""(?:https?:|(?<=["'`]))//([a-z0-9-]+(?:\.[a-z0-9-]+)+)""", re.IGNORECASE
+)
+
+
+def test_scripts_know_only_the_listed_foreign_hosts(built_site):
+    hosts = set()
+    for script in built_site.rglob("*.js"):
+        if script.name == "searchindex.js":
+            continue  # the search data of the pages, no code
+        hosts |= {h.lower() for h in HOST_IN_SCRIPT.findall(script.read_text())}
+    assert "api.github.com" in hosts  # the pattern still finds the theme's hosts
+    assert hosts - set(SCRIPT_HOSTS) == set()
 
 
 def test_inter_is_served_from_the_site(built_site):
@@ -64,16 +143,12 @@ def test_inter_is_served_from_the_site(built_site):
     ).read_text()
 
 
-def test_no_flag_emoji_that_would_trigger_the_flag_font(built_site):
-    for page in pages(built_site):
-        assert not re.search("[\U0001f1e6-\U0001f1ff]", page.read_text()), page
-
-
 def test_no_markup_that_makes_the_theme_script_call_out(built_site):
+    triggers = {trigger for trigger in SCRIPT_HOSTS.values() if trigger}
+    assert triggers == {"js-repo-stats", "<iconify-icon", "js-copy", "js-carbon"}
     for page in pages(built_site):
         html = page.read_text()
-        assert "js-repo-stats" not in html, page  # api.github.com
-        assert "<iconify-icon" not in html, page  # api.iconify.design
+        assert [t for t in sorted(triggers) if t in html] == [], page
 
 
 def test_footer_on_every_page(built_site):
@@ -85,9 +160,50 @@ def test_footer_on_every_page(built_site):
         assert 'href="##' not in html, page
 
 
-def test_bluedynamics_is_not_in_visible_text(built_site):
+def test_the_old_publisher_name_stands_only_in_repository_addresses(built_site):
     for page in pages(built_site):
-        assert "BlueDynamics" not in visible_text(page.read_text()), page
+        assert publisher_name_hits(visible_text(page.read_text())) == [], page
+
+
+def _resolve(built_site: Path, page: Path, url: str) -> tuple[Path, str] | None:
+    """Built file and fragment an internal link points to; None for other sites."""
+    parts = urlsplit(url)
+    if parts.scheme and parts.scheme not in ("http", "https"):
+        return None  # mailto: and the like
+    path = unquote(parts.path)
+    if parts.scheme or parts.netloc:
+        if parts.hostname != OWN_HOST:
+            return None
+        target = built_site / path.lstrip("/")
+    elif path.startswith("/"):
+        target = built_site / path.lstrip("/")
+    elif path:
+        target = page.parent / path
+    else:
+        target = page
+    if path.endswith("/") or target.is_dir():
+        target = target / "index.html"
+    return target.resolve(), unquote(parts.fragment)
+
+
+def test_every_internal_link_resolves_with_its_anchor(built_site):
+    root = built_site.resolve()
+    ids = {page.resolve(): link_targets(page.read_text())[1] for page in pages(built_site)}
+    broken = []
+    checked = 0
+    for page in pages(built_site):
+        for url in link_targets(page.read_text())[0]:
+            resolved = _resolve(built_site, page, url)
+            if resolved is None:
+                continue
+            target, fragment = resolved
+            checked += 1
+            if not target.is_relative_to(root) or not target.is_file():
+                broken.append((str(page.relative_to(built_site)), url))
+            elif fragment and fragment not in ids.get(target, set()):
+                broken.append((str(page.relative_to(built_site)), url))
+    assert checked > 100
+    assert broken == []
 
 
 def test_canonical_points_to_the_domain(built_site):
