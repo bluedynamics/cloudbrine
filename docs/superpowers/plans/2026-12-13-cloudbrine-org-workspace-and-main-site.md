@@ -999,6 +999,8 @@ Expected: Exit 0. Gemeldete Zeilen in den Seiten korrigieren. `about.md` ist aus
 Run: `site/.venv/bin/sphinx-build -b linkcheck site/sources site/linkcheck; grep -c broken site/linkcheck/output.txt`
 Expected: `0`, sobald das Repo öffentlich ist. Vorher melden Links nach `https://github.com/bluedynamics/cloudbrine` 404, weil das Repo privat ist. Bis dahin gilt die Prüfung als bestanden, wenn nur solche Links als defekt gemeldet sind. Sie stehen im Bericht, und die Prüfung wird in Task 10 nach dem Umschalten wiederholt. Die Prüfung läuft nur lokal, weil sie von der Erreichbarkeit fremder Server abhängt.
 
+Zwei Grenzen der Prüfung: Anker auf GitHub-Seiten (`#readme`) entstehen erst im Browser und lassen sich statisch nicht prüfen. `conf.py` setzt deshalb `linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]`. Und `linkcheck` sieht nur Links aus dem Markdown, nicht die Links, die die Direktiven als HTML ausgeben (Karten, Paketlisten, Statustafel). Diese Adressen werden aus einem frischen Build gesammelt und einmal von Hand abgefragt.
+
 - [ ] **Step 3: Failing tests schreiben**
 
 `site/tests/test_workflow.py`. Die Statusseite sagt "The site is rebuilt every six hours", und das hält nur, solange der Zeitplan des Workflows dazu passt.
@@ -1015,13 +1017,24 @@ def test_schedule_matches_what_the_status_page_says(built_site):
     assert [entry["cron"] for entry in triggers["schedule"]] == ["17 */6 * * *"]
     assert "rebuilt every six hours" in visible_text((built_site / "status" / "index.html").read_text())
 
-def test_pull_requests_build_but_do_not_deploy():
+ON_MAIN = "github.ref == 'refs/heads/main'"
+
+def test_pull_requests_build_and_only_main_deploys():
     workflow, triggers = load_workflow()
     assert "pull_request" in triggers
-    assert workflow["jobs"]["deploy"]["if"] == "github.event_name != 'pull_request'"
+    deploy = workflow["jobs"]["deploy"]
+    assert deploy["if"] == ON_MAIN and deploy["needs"] == "build"
     upload = [s for s in workflow["jobs"]["build"]["steps"] if "upload-pages-artifact" in s.get("uses", "")]
-    assert len(upload) == 1 and upload[0]["if"] == "github.event_name != 'pull_request'"
+    assert len(upload) == 1 and upload[0]["if"] == ON_MAIN
+
+def test_only_the_deploy_job_may_write():
+    workflow, _ = load_workflow()
+    assert workflow["permissions"] == {"contents": "read"}
+    assert "permissions" not in workflow["jobs"]["build"]
+    assert workflow["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
 ```
+
+Die Bedingung `github.ref == 'refs/heads/main'` schließt Pull Requests aus (dort ist `github.ref` `refs/pull/<n>/merge`) und ebenso einen von Hand gestarteten Lauf auf einem anderen Branch. `needs: build` sorgt dafür, dass nach einem gescheiterten Abruf nichts veröffentlicht wird.
 
 `site/tests/test_bootstrap_script.py`. "Get started" lässt Besucher `bootstrap-sources.sh` ausführen. Das Skript endet bisher auch nach einem erfolgreichen Lauf mit 141: Unter `pipefail` stirbt `yes` an SIGPIPE, sobald mxdev nicht mehr liest, und dieser Status wird zum Exit-Status.
 
@@ -1070,12 +1083,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -1100,15 +1111,18 @@ jobs:
         run: site/.venv/bin/pytest site/tests -v
       - name: Build site
         run: site/.venv/bin/sphinx-build -W --keep-going -b dirhtml site/sources site/html
-      - if: github.event_name != 'pull_request'
+      - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site/html
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: "${{ steps.deployment.outputs.page_url }}"
@@ -1118,7 +1132,7 @@ jobs:
         uses: actions/deploy-pages@v5
 ```
 
-Scheitert "Fetch status data" in einem geplanten Lauf, bricht der Job vor dem Deploy ab und die zuletzt veröffentlichte Site bleibt stehen.
+Scheitert "Fetch status data" in einem geplanten Lauf, bricht der Job vor dem Deploy ab und die zuletzt veröffentlichte Site bleibt stehen. Alle Läufe auf `main` teilen sich eine Gruppe und brechen einander nicht ab, damit kein laufendes Deployment abgebrochen wird. Läufe eines Pull Requests ersetzen einander. Schreibrechte hat nur der Job `deploy`. GitHub schaltet geplante Workflows in einem öffentlichen Repo nach 60 Tagen ohne Aktivität im Repo ab. Das steht als Hinweis beim Beleg in `CLAIMS.md`.
 
 - [ ] **Step 6: Push, PR, Lauf prüfen**
 
