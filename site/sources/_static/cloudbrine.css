@@ -1,3 +1,279 @@
+/* Shared: the cards of the ideas, the families and the boxes of the stack picture */
+.yue .cb-idea,
+.yue .cb-family,
+.yue .cb-stack-parts > li {
+  border: 1px solid var(--sy-c-border);
+  border-radius: 0.5rem;
+  background: var(--sy-c-surface);
+}
+
+/* Hero: heading, lead and buttons on the left, picture on the right */
+.yue #hero > h1 {
+  font-size: clamp(2.25rem, 1.5rem + 2.5vw, 2.75rem);
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+.yue .cb-hero-lead p {
+  font-size: 1.125rem;
+  margin: 0;
+}
+.yue .cb-hero-actions p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+.yue .cb-hero-actions a {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--sy-c-border);
+  border-radius: 0.375rem;
+  color: var(--sy-c-text);
+  text-decoration: none;
+}
+.yue .cb-hero-actions a:hover {
+  border-color: var(--accent-9);
+}
+.yue .cb-hero-actions a:first-child {
+  border-color: var(--accent-9);
+  background: var(--accent-9);
+  color: var(--black-a12);
+}
+.yue .cb-hero-actions a:first-child:hover {
+  background: var(--accent-10);
+}
+.yue .cb-hero-image {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  margin: 2rem auto 0;
+}
+@media (min-width: 48rem) {
+  .yue #hero {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 2rem;
+  }
+  .yue #hero > * {
+    grid-column: 1 / -1;
+  }
+  .yue #hero > h1,
+  .yue #hero > .cb-hero-lead,
+  .yue #hero > .cb-hero-actions {
+    grid-column: 1;
+  }
+  .yue #hero > h1 {
+    grid-row: 1;
+  }
+  .yue #hero > .cb-hero-lead {
+    grid-row: 2;
+  }
+  .yue #hero > .cb-hero-actions {
+    grid-row: 3;
+  }
+  .yue #hero > .cb-hero-image {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    max-width: 100%;
+    margin: 2rem 0 0;
+  }
+}
+
+/* Three ideas */
+.yue .cb-ideas {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 60rem) {
+  .yue .cb-ideas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.yue .cb-idea {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+}
+.yue .cb-idea .rubric {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.yue .cb-idea p {
+  margin: 0.75rem 0 0;
+}
+.yue .cb-tags {
+  margin-top: auto;
+}
+.yue .cb-tags p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+.yue .cb-tags a {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--accent-a7);
+  border-radius: 999px;
+  color: var(--accent-11);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+.yue .cb-tags a:hover {
+  background: var(--accent-a3);
+}
+
+/* Four families: the cards of the cloudbrine-families directive */
+.yue .cb-families {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .yue .cb-families {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.yue .cb-family {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+}
+.yue .cb-family-name {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.yue .cb-family-tagline {
+  margin: 0.5rem 0 0.75rem;
+  color: var(--sy-c-light);
+}
+.yue .cb-family .cb-packages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yue .cb-family .cb-package {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--sy-c-divider);
+}
+.yue .cb-family .cb-role {
+  color: var(--sy-c-bold);
+  font-weight: 600;
+}
+.yue .cb-family .cb-package-name {
+  overflow-wrap: anywhere;
+}
+.yue .cb-family .cb-package a {
+  margin-left: auto;
+  font-size: 0.875rem;
+}
+.yue .cb-family .cb-works-with {
+  margin: 0.5rem 0 0;
+  color: var(--sy-c-light);
+  font-size: 0.875rem;
+}
+.yue .cb-family-more {
+  margin: auto 0 0;
+  padding-top: 1rem;
+}
+
+/* How it fits together: boxes in a dashed Kubernetes frame */
+.yue .cb-stack {
+  margin: 1.5rem 0 1rem;
+  padding: 1rem;
+  border: 2px dashed var(--sy-c-border);
+  border-radius: 0.75rem;
+}
+.yue .cb-stack figcaption {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.yue .cb-stack-parts,
+.yue .cb-stack-parts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yue .cb-stack-parts {
+  display: grid;
+  gap: 0.75rem;
+}
+.yue .cb-stack-parts > li {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+.yue .cb-stack-parts strong {
+  display: block;
+}
+.yue .cb-stack-parts ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.75rem;
+  font-size: 0.875rem;
+}
+.yue .cb-stack-parts ul li {
+  margin: 0.25rem 0 0;
+}
+@media (min-width: 40rem) {
+  .yue .cb-stack-parts {
+    grid-template-columns: 1fr 2fr 1fr;
+  }
+  .yue .cb-stack-postgresql {
+    grid-column: 1 / 3;
+  }
+}
+
+/* Try it on your machine */
+.yue #try-it pre {
+  max-width: 40rem;
+}
+
+/* And the small things: two columns on wide screens */
+.yue #small-things > ul {
+  columns: 2 20rem;
+  column-gap: 2rem;
+}
+.yue #small-things > ul > li {
+  break-inside: avoid;
+}
+
+/* Current versions: the compact board of the cloudbrine-status directive */
+.yue .cb-status {
+  margin: 1rem 0 0.5rem;
+}
+.yue .cb-status th[scope="row"] {
+  font-weight: 400;
+}
+.yue .cb-status-family,
+.yue .cb-status-works-with {
+  border-top: 1px solid var(--sy-c-border);
+}
+.yue .cb-status-group th {
+  padding-top: 1rem;
+  color: var(--sy-c-light);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.yue .cb-status .cb-product-name {
+  margin-right: 0.25rem;
+}
+.yue .cb-status-updated {
+  margin-top: 0;
+  color: var(--sy-c-light);
+  font-size: 0.875rem;
+}
+
+/* Footer */
 .cb-ai-note {
   font-size: 0.85em;
   color: var(--sy-c-light);

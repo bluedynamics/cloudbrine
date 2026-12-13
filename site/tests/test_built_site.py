@@ -1,6 +1,19 @@
 import re
+from html import unescape
 
-from helpers import canonical, external_resource_hosts, pages, visible_text
+from helpers import (
+    ALL_PACKAGE_NAMES,
+    REPO,
+    canonical,
+    element,
+    external_resource_hosts,
+    pages,
+    section,
+    visible_text,
+)
+
+CLAIMS = REPO / "site/CLAIMS.md"
+FAMILY_LINKS = ["database/", "catalog/", "imagescaling/", "deployment/"]
 
 CONTENT_PAGES = (
     "index.html",
@@ -108,3 +121,76 @@ def test_every_page_links_the_apple_touch_icon(built_site):
 def test_navigation_links_resolve_relative_to_each_page(built_site):
     assert 'href="../database/"' in (built_site / "about" / "index.html").read_text()
     assert 'href="database/"' in (built_site / "index.html").read_text()
+
+
+def test_landing_sections_in_the_approved_order(built_site):
+    html = (built_site / "index.html").read_text()
+    ids = ["hero", "ideas", "families", "fits-together", "try-it", "small-things", "status"]
+    positions = [html.index(f'id="{i}"') for i in ids]
+    assert positions == sorted(positions)
+
+
+def test_landing_names_every_package(built_site):
+    html = (built_site / "index.html").read_text()
+    for name in ALL_PACKAGE_NAMES:
+        assert name in visible_text(html), name
+    assert html.count('data-family="') == 4
+
+
+def test_landing_has_three_ideas_linked_to_families(built_site):
+    ideas = section(built_site / "index.html", "ideas")
+    assert len(re.findall(r'class="[^"]*\bcb-idea\b', ideas)) == 3
+    for target in FAMILY_LINKS:
+        assert f'href="{target}"' in ideas, target
+
+
+def test_stack_picture_links_all_four_families(built_site):
+    stack = section(built_site / "index.html", "fits-together")
+    for target in FAMILY_LINKS:
+        assert f'href="{target}"' in stack, target
+
+
+def test_try_it_does_not_overpromise(built_site):
+    try_it = section(built_site / "index.html", "try-it")
+    text = visible_text(try_it).lower()
+    assert "whole stack" not in text and "full stack" not in text
+    assert 'href="get-started/"' in try_it
+
+
+def test_landing_status_is_the_compact_board(built_site):
+    status = section(built_site / "index.html", "status")
+    assert "Version" in status and "Issues" not in status
+    assert 'href="status/"' in status
+
+
+def test_hero_image_is_served_from_the_site_with_alt_text(built_site):
+    img = element((built_site / "index.html").read_text(), 'src="_static/hero.webp"')
+    alt = re.search(r'\balt="([^"]*)"', img)
+    assert alt and alt.group(1).strip(), img
+    assert (built_site / "_static/hero.webp").is_file()
+
+
+def _plain(text: str) -> str:
+    """Text with straight quotes and single spaces, for word-for-word comparison."""
+    return " ".join(text.translate(str.maketrans("‘’“”", "''\"\"")).split())
+
+
+def test_every_small_thing_is_in_the_claims_register(built_site):
+    small_things = section(built_site / "index.html", "small-things")
+    items = re.findall(r"<li\b[^>]*>(.*?)</li>", small_things, re.DOTALL)
+    assert items
+    claims = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", CLAIMS.read_text())
+    claims = _plain(claims.replace("`", ""))
+    for item in items:
+        text = _plain(unescape(re.sub(r"<[^>]+>", "", item)))
+        assert text in claims, text
+
+
+def test_every_claim_has_evidence():
+    rows = [line for line in CLAIMS.read_text().splitlines() if line.startswith("|")]
+    body = rows[2:]  # skip the header and the separator line
+    assert body
+    for row in body:
+        cells = row.strip().strip("|").split("|")
+        assert len(cells) == 3, row
+        assert cells[2].strip(), row
