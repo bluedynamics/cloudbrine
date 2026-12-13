@@ -111,7 +111,7 @@ Ab hier ist die Kopie im Worktree maßgeblich. Die Originale im Haupt-Checkout b
 
 - [ ] **Step 3: `.gitignore` ergänzen**
 
-Diese Zeilen anhängen: `plans/`, `.superpowers/`, `site/html/`, `site/linkcheck/`, `site/.venv/`, `site/sources/_data/status.json`, `__pycache__/`, `.pytest_cache/`.
+Diese Zeilen anhängen: `/plans/` (mit führendem Schrägstrich, sonst wäre auch `docs/superpowers/plans/` ignoriert), `.superpowers/`, `site/html/`, `site/linkcheck/`, `site/.venv/`, `site/sources/_data/status.json`, `__pycache__/`, `.pytest_cache/`.
 
 - [ ] **Step 4: `CLAUDE.md` bereinigen**
 
@@ -134,7 +134,7 @@ In jeder der zwölf Repo-Sektionen wird `url = git@github.com:<org>/<repo>.git` 
 cd sources/cloudbrine-wt/prepare-public
 P=/home/jensens/ws/cdev/cloudbrine/plans/public-scan-patterns.txt
 git add -A
-git grep --cached -n -i -E -f "$P"                  # erwartet: keine Treffer
+git grep --cached -n -I -i -E -f "$P"               # erwartet: keine Treffer (-I: Binärdateien auslassen)
 git grep --cached -n -E '192\.168\.'                # erwartet: keine Treffer
 grep -c '^url = git@' sources.ini                   # erwartet: 0
 grep -c '^url = https://github.com/' sources.ini    # erwartet: 12
@@ -188,6 +188,7 @@ Alle Befehle dieses Teils laufen aus der Wurzel dieses Worktrees. Tests: `site/.
 
 **Files:**
 - Create: `site/requirements.txt`, `site/sources/_data/packages.yaml`, `site/sources/_ext/cloudbrine.py`, `site/tests/conftest.py`, `site/tests/helpers.py`
+- Modify: `.gitignore` (`sources/` wird `/sources/`, sonst ist auch `site/sources/` ignoriert)
 - Test: `site/tests/test_packages_data.py`
 
 **Interfaces:**
@@ -1092,11 +1093,11 @@ Jens ergänzt die Musterdatei vorher um weitere Namen, die nicht öffentlich wer
 cd /home/jensens/ws/cdev/cloudbrine && git pull --ff-only
 P=$PWD/plans/public-scan-patterns.txt
 git ls-files                                         # 1: Jens sieht die Liste durch
-git grep -n -i -E -f "$P"                            # 2: erwartet keine Treffer
+git grep -n -I -i -E -f "$P"                         # 2: erwartet keine Treffer
 git grep -n -E '192\.168\.'                          # 3: erwartet keine Treffer
 git grep -n -i -E 'password|passwd|secret|api[_-]?key' -- . ':!docs/superpowers'   # 4
 while read -r p; do git log --all --oneline --name-only -i -G "$p"; done < "$P"    # 5
-git -C sources/cloudbrine-wt/main-site grep -n -i -E -f "$P"                       # 6: der offene PR aus Teil B
+git -C sources/cloudbrine-wt/main-site grep -n -I -i -E -f "$P"                       # 6: der offene PR aus Teil B
 ```
 
 Erwartet bei 4: nur die Dev-Vorgaben in den Setups, Jens sieht die Treffer durch. Erwartet bei 5: Treffer nur für den internen Hostnamen in `CLAUDE.md` (von Jens hingenommen), keine für Kundennamen. Erwartet bei 6: keine Treffer.
