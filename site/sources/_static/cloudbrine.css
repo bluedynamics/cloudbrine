@@ -242,7 +242,11 @@
   column-gap: 2rem;
 }
 .yue #small-things > ul > li {
+  margin: 0 0 0.75rem;
   break-inside: avoid;
+}
+.yue #small-things > ul > li > p {
+  margin: 0;
 }
 
 /* Current versions: the compact board of the cloudbrine-status directive */

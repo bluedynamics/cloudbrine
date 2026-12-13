@@ -8,7 +8,8 @@ description: Cloudbrine is a family of open source packages for running Plone on
 # Plone on PostgreSQL, at home on Kubernetes
 
 :::{container} cb-hero-lead
-Cloudbrine is a family of open source add-ons that move Plone's data, catalog and images out of the pickle jar and into infrastructure you already run.
+Cloudbrine is a family of open source packages for Plone.
+They move data, catalog and image scaling out of the pickle jar and into PostgreSQL, S3 and Thumbor.
 :::
 
 :::{container} cb-hero-actions
@@ -54,7 +55,8 @@ Query both with SQL from any PostgreSQL client, without a running Plone.
 ```
 
 Cloudbrine Imagescaling (`plone.pgthumbor`) hands image scaling to Thumbor.
-Plone stores no scales in the database, and Thumbor reads the images straight from PostgreSQL or S3.
+Thumbor makes each scale on request, and Plone writes nothing to the database per scale.
+Plone stores one capped copy of an image only when the original exceeds a size limit or has to be converted to sRGB.
 With Cloudbrine Database S3 Blobs (`zodb-s3blobs`), large blobs go to S3 and small ones stay in PostgreSQL.
 
 :::{container} cb-tags

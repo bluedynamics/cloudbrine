@@ -175,22 +175,28 @@ def _plain(text: str) -> str:
     return " ".join(text.translate(str.maketrans("‘’“”", "''\"\"")).split())
 
 
+def _claims_rows() -> list[list[str]]:
+    """Cells of the table rows of the claims register, without header and separator."""
+    rows = [line for line in CLAIMS.read_text().splitlines() if line.startswith("|")]
+    return [row.strip().strip("|").split("|") for row in rows[2:]]
+
+
 def test_every_small_thing_is_in_the_claims_register(built_site):
     small_things = section(built_site / "index.html", "small-things")
     items = re.findall(r"<li\b[^>]*>(.*?)</li>", small_things, re.DOTALL)
     assert items
-    claims = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", CLAIMS.read_text())
-    claims = _plain(claims.replace("`", ""))
+    statements = {
+        _plain(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cells[0]).replace("`", ""))
+        for cells in _claims_rows()
+    }
     for item in items:
         text = _plain(unescape(re.sub(r"<[^>]+>", "", item)))
-        assert text in claims, text
+        assert text in statements, text
 
 
 def test_every_claim_has_evidence():
-    rows = [line for line in CLAIMS.read_text().splitlines() if line.startswith("|")]
-    body = rows[2:]  # skip the header and the separator line
-    assert body
-    for row in body:
-        cells = row.strip().strip("|").split("|")
-        assert len(cells) == 3, row
-        assert cells[2].strip(), row
+    rows = _claims_rows()
+    assert rows
+    for cells in rows:
+        assert len(cells) == 3, cells
+        assert cells[2].strip(), cells
