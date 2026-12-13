@@ -312,6 +312,23 @@ def test_get_started_shows_local_addresses_as_code_and_links_the_deployment_fami
     assert 'href="../deployment/"' in section(page, "not-included")
 
 
+def test_get_started_lists_each_part_it_leaves_out_as_an_item(built_site):
+    missing = section(built_site / "get-started" / "index.html", "not-included")
+    items = [visible_text(li) for li in re.findall(r"<li\b.*?</li>", missing, re.S)]
+    for pattern in [
+        r"^No Kubernetes\.",
+        r"^No cloud-vinyl\..*\bnginx\b",
+        r"^No S3\.",
+        r"^No .*\bcdk8s-plone\b",
+        r"\bas a process on your host\b",
+    ]:
+        assert sum(bool(re.search(pattern, item)) for item in items) == 1, (pattern, items)
+
+
+def test_get_started_table_sits_in_its_labelled_section(built_site):
+    assert "<table" in section(built_site / "get-started" / "index.html", "what-runs-where")
+
+
 def test_about_keeps_out_the_draft_notes_and_the_documentation_sites(built_site):
     text = visible_text((built_site / "about" / "index.html").read_text())
     assert "Documentation sites" not in text

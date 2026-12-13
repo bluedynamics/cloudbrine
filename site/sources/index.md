@@ -108,7 +108,7 @@ PostgreSQL and S3 can also run outside the cluster.
 
 ## Try it on your machine
 
-The Cloudbrine repository has a setup called `production-like` that installs the released packages from PyPI.
+The Cloudbrine repository has a setup called `production-like` that installs the Plone packages as released versions from PyPI.
 It starts PostgreSQL, Apache Tika, a Tika worker, Thumbor, nginx and Grafana as containers, and runs Plone as a process on your host.
 You see Cloudbrine Database, Cloudbrine Catalog and Cloudbrine Imagescaling at work, and Grafana shows the metrics and traces of [plone.observability](https://plone.github.io/plone.observability/).
 The setup has no Kubernetes, no cloud-vinyl and no S3.

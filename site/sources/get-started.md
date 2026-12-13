@@ -4,7 +4,7 @@ description: Try Cloudbrine Database, Catalog and Imagescaling on your machine w
 
 # Get started
 
-The Cloudbrine repository has a setup called `production-like` that installs the released packages from PyPI.
+The Cloudbrine repository has a setup called `production-like` that installs the Plone packages as released versions from PyPI.
 It runs Plone with Cloudbrine Database (`zodb-pgjsonb`), Cloudbrine Catalog (`plone.pgcatalog`) and Cloudbrine Imagescaling (`plone.pgthumbor`).
 It starts PostgreSQL, Apache Tika, a Tika worker, Thumbor, nginx and Grafana as containers, and runs Plone as a process on your host.
 
@@ -25,6 +25,10 @@ cd cloudbrine/setups/production-like
 
 ## Start the setup
 
+Only the optional `make seed` needs a checkout of Cloudbrine Catalog under `sources/` in the repository root.
+Before `make seed`, run `../../bootstrap-sources.sh` once from `setups/production-like`.
+The script clones all package repositories into `sources/`.
+
 ```bash
 cp .env.example .env
 make up           # docker stack + install plone venv (PyPI versions)
@@ -39,9 +43,6 @@ Run `make seed` in a second terminal in the same folder.
 Until Zope has started once, the Tika worker exits and Docker restarts it.
 This is expected.
 
-`make seed` takes its example content from a checkout of Cloudbrine Catalog under `sources/` in the repository root.
-`./bootstrap-sources.sh` in the repository root clones it, together with the other package repositories.
-
 ## Where to look
 
 - `http://localhost:8080/Plone` is the Plone site, served through nginx.
@@ -52,6 +53,8 @@ This is expected.
 - `http://localhost:8081/@@metrics` shows the metrics of Plone in the Prometheus format.
 
 The [README of the setup](https://github.com/bluedynamics/cloudbrine/blob/main/setups/production-like/README.md) covers the optional Volto frontend, the pinned versions and the cleanup.
+
+(what-runs-where)=
 
 ## What runs where
 
