@@ -57,7 +57,7 @@ Query both with SQL from any PostgreSQL client, without a running Plone.
 Cloudbrine Imagescaling (`plone.pgthumbor`) hands image scaling to Thumbor.
 Thumbor makes each scale on request, and Plone writes nothing to the database per scale.
 Plone stores one capped copy of an image only when the original exceeds a size limit or has to be converted to sRGB.
-With Cloudbrine Database S3 Blobs (`zodb-s3blobs`), large blobs go to S3 and small ones stay in PostgreSQL.
+With Cloudbrine Database S3 Blobs (`zodb-s3blobs`) installed, Cloudbrine Database puts large blobs in S3 and keeps small ones in PostgreSQL.
 
 :::{container} cb-tags
 [Imagescaling](imagescaling.md) [Database S3 Blobs](database.md)
