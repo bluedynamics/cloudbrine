@@ -1074,9 +1074,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
+    paths: ["site/**", "artwork/**", "setups/production-like/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
   pull_request:
-    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
+    paths: ["site/**", "artwork/**", "setups/production-like/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -1145,6 +1145,22 @@ gh pr checks --watch
 ```
 
 Expected: Der Job `build` ist grün, und im Log des Schritts "Fetch status data" steht `versions 12/12, counts 12/12`. Der PR wird hier noch nicht gemergt, das geschieht in Task 11. Steht dort `counts 0/12`, darf das Token der Action fremde öffentliche Repos nicht per GraphQL lesen. Dann stellt `collect` die Zähler auf die REST-Suche um (`GET /search/issues?q=repo:<repo>+type:issue+state:open` und `type:pr`, mit Token 30 Anfragen pro Minute), und die Tests aus Task 4 werden angepasst.
+
+### Korrekturen aus der Abschlussprüfung
+
+Die Prüfung über den ganzen Branch hat Lücken gefunden, die erst im Zusammenspiel der Tasks sichtbar wurden. Wo dieser Abschnitt den Tasks 2 bis 9 widerspricht, gilt dieser Abschnitt.
+
+- **Abhängigkeiten sind festgepinnt.** `site/requirements.in` nennt die direkten Abhängigkeiten. `site/requirements.txt` entsteht daraus mit `uv pip compile --universal --python-version 3.13 site/requirements.in -o site/requirements.txt`. Ein geplanter Lauf baut sonst alle sechs Stunden mit dem jeweils neuesten Theme, ohne dass jemand hinsieht.
+- **`conf.py`:** `sphinx_design` und die MyST-Erweiterungen `deflist` und `fieldlist` entfallen, weil keine Seite sie nutzt. `html_use_index = False`, weil die Site keine Indexeinträge hat.
+- **Pfadfilter des Workflows:** dazu kommt `setups/production-like/**`, weil ein Test das README des Setups liest. Ein Test leitet die Liste aus den Pfaden ab, die die Tests außerhalb von `site/` öffnen.
+- **`--strict`:** scheitert auch, wenn ein Token gesetzt ist und kein einziger Zähler ankam. Die zuletzt veröffentlichte Tafel bleibt dann stehen, und der rote Lauf meldet sich. Tests prüfen, dass der Workflow `--strict` nutzt und dass die Reihenfolge Abruf, Prosa, Tests, Build, Upload ist.
+- **Wächter gegen fremde Anfragen:** Im gebauten CSS ist genau eine fremde Adresse erlaubt (die Flaggen-Schrift), und ihr ganzer `unicode-range` wird aus dem CSS gelesen und auf jeder Seite ausgeschlossen. Die fremden Hosts im gebauten JavaScript müssen in einer bekannten Liste stehen. Zu jedem steht dort der Auslöser, und ein Test prüft, dass der Auslöser auf keiner Seite vorkommt.
+- **Belegregister in beide Richtungen:** Auf den sieben Inhaltsseiten braucht jeder Satz und jeder Listenpunkt des Fließtexts eine Zeile im Register. Ausgenommen sind Überschriften, Tabellen, Code, die Ausgabe der Direktiven und sechs namentlich genannte Navigationssätze.
+- **Interne Links:** Ein Test löst jedes `href` und `src` der gebauten Site gegen die gebauten Dateien auf, Anker eingeschlossen.
+- **Fehler in den Daten:** `packages.yaml` und `status.json` werden bei `builder-inited` geprüft. Ein Fehler ergibt eine Zeile `ERROR:` mit Datei und Eintrag und beendet den Build mit Status 1. Sphinx 9.2 hängt an jede Ausnahme den Hinweis an, einen Fehler zu melden, deshalb keine Ausnahme. Eine leere Rolle und eine Adresse ohne `https://` sind Fehler.
+- **Texte:** Die Seitenbeschreibungen nennen Produktname und Paketname. Die lokale Adresse ist `http://localhost:8080/`. S3 Blobs braucht einen konfigurierten Bucket. Das README des Repos beschreibt `site/`, die Lizenzen der abgeleiteten Bilder, der Schrift und von `check-prose.sh`.
+
+Für Plan 2 vorgemerkt: ein Skript, das jede externe Adresse einer gebauten Site abfragt (die Links aus den Direktiven sieht `linkcheck` nicht), und die Teilung von `cloudbrine.py` entlang seiner vier Abschnitte, sobald die nächste Funktion die Datei berührt.
 
 ---
 
