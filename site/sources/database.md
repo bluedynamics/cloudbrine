@@ -1,5 +1,5 @@
 ---
-description: Cloudbrine Database stores ZODB object state as queryable JSONB in PostgreSQL.
+description: Cloudbrine Database (zodb-pgjsonb) stores ZODB object state as queryable JSONB in PostgreSQL.
 ---
 
 # Cloudbrine Database

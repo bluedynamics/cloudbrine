@@ -1,5 +1,5 @@
 ---
-description: Cloudbrine Imagescaling hands image scaling from Plone to Thumbor.
+description: Cloudbrine Imagescaling (plone.pgthumbor) hands image scaling from Plone to Thumbor.
 ---
 
 # Cloudbrine Imagescaling

@@ -1,5 +1,5 @@
 ---
-description: Cloudbrine Catalog keeps the Plone catalog in PostgreSQL, in the same rows as the object state.
+description: Cloudbrine Catalog (plone.pgcatalog) keeps the Plone catalog in PostgreSQL, in the same rows as the object state.
 ---
 
 # Cloudbrine Catalog

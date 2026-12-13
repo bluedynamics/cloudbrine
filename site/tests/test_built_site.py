@@ -1,5 +1,6 @@
 import re
 from html import unescape
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -11,6 +12,7 @@ from helpers import (
     OWN_HOST,
     REPO,
     URL_IN_CSS,
+    VOID_TAGS,
     canonical,
     element,
     external_resource_hosts,
@@ -368,6 +370,134 @@ def test_every_claim_stands_on_the_page_it_names(built_site):
     assert missing == []
 
 
+# The pages whose every sentence must stand in the register. About holds the legal
+# texts and is left out.
+REGISTERED_PAGES = tuple(p for p in CONTENT_PAGES if p != "about/index.html")
+
+# Sentences and list items that state nothing about the packages or the setups.
+NOT_STATEMENTS = {
+    "index.html": {
+        "Get started See how it fits together",  # the two hero buttons
+        "Database Catalog",  # the tags under the first idea
+        "Imagescaling Database S3 Blobs",  # the tags under the second idea
+        "The labels link to the family pages.",
+        "Get started has the remaining steps.",
+        "See the status page for the full board.",
+    },
+}
+
+# Rendered by the cloudbrine directives from packages.yaml and status.json; the
+# register lists the summaries and taglines on their own rows.
+DIRECTIVE_OUTPUT = frozenset(
+    {"cb-families", "cb-package-list", "cb-status", "cb-status-updated", "cb-licenses"}
+)
+BLOCKS = frozenset({"p", "li", "figcaption", "dt", "dd", "blockquote", "caption"})
+SKIPPED_TAGS = frozenset({"pre", "table", "script", "style", "h1", "h2", "h3", "h4", "h5", "h6"})
+SKIPPED_CLASSES = DIRECTIVE_OUTPUT | {"highlight", "headerlink"}
+
+
+class _ProseCollector(HTMLParser):
+    """Text of each paragraph and list item in the article of a built page.
+
+    Headings, code, tables and directive output are skipped. Text outside any
+    paragraph or list item, as raw HTML can put it, counts as a block of its own.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[tuple[str, bool]] = []  # (tag, skipped)
+        self.blocks: list[list[str]] = []
+        self.texts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        classes = set((dict(attrs).get("class") or "").split())
+        if not self.stack:
+            if tag == "article" and "yue" in classes:
+                self.stack.append((tag, False))
+            return
+        if tag in VOID_TAGS:
+            return
+        skipped = self.stack[-1][1] or tag in SKIPPED_TAGS or bool(classes & SKIPPED_CLASSES)
+        self.stack.append((tag, skipped))
+        if tag in BLOCKS and not skipped:
+            self.blocks.append([])
+
+    def handle_endtag(self, tag):
+        if not self.stack or tag in VOID_TAGS:
+            return
+        while self.stack:
+            open_tag, skipped = self.stack.pop()
+            if open_tag in BLOCKS and not skipped:
+                self._emit(self.blocks.pop())
+            if open_tag == tag:
+                break
+
+    def handle_data(self, data):
+        if not self.stack or self.stack[-1][1]:
+            return
+        if self.blocks:
+            self.blocks[-1].append(data)
+        else:
+            self._emit([data])
+
+    def _emit(self, parts: list[str]) -> None:
+        text = " ".join(" ".join(parts).split())
+        if text:
+            self.texts.append(text)
+
+
+def _sentences(page: Path) -> list[str]:
+    collector = _ProseCollector()
+    collector.feed(page.read_text())
+    collector.close()
+    sentences = []
+    for text in collector.texts:
+        sentences.extend(re.split(r"(?<=[.!?])\s+", _plain(text)))
+    return sentences
+
+
+def _registered(page: str, *, description: bool) -> list[str]:
+    """Squeezed statements of the register rows for one built page."""
+    return [
+        _squeezed(_statement(statement))
+        for statement, row_page, _ in _claims_rows()
+        if _built_page(row_page) == page and ("(page description)" in row_page) == description
+    ]
+
+
+@pytest.mark.parametrize("page", REGISTERED_PAGES)
+def test_every_sentence_on_the_page_stands_in_the_register(built_site, page):
+    statements = _registered(page, description=False)
+    exempt = {_squeezed(s) for s in NOT_STATEMENTS.get(page, ())}
+    sentences = _sentences(built_site / page)
+    assert sentences
+    assert exempt <= {_squeezed(s) for s in sentences}  # no stale exemption
+    unregistered = [
+        sentence
+        for sentence in sentences
+        if _squeezed(sentence) not in exempt
+        and not any(_squeezed(sentence) in statement for statement in statements)
+    ]
+    assert unregistered == []
+
+
+@pytest.mark.parametrize("page", REGISTERED_PAGES)
+def test_the_page_description_stands_in_the_register(built_site, page):
+    description = _squeezed(_description((built_site / page).read_text()))
+    assert description in _registered(page, description=True)
+
+
+def test_landing_and_get_started_show_the_same_clone_command(built_site):
+    def clone_lines(page):
+        text = visible_text((built_site / page).read_text())
+        return re.findall(r"git clone \S+", text)
+
+    assert clone_lines("index.html") == clone_lines("get-started/index.html")
+    assert clone_lines("index.html") == [
+        "git clone https://github.com/bluedynamics/cloudbrine.git"
+    ]
+
+
 @pytest.mark.parametrize("family", FAMILIES, ids=lambda f: f.id)
 def test_family_page(built_site, family):
     html = (built_site / family.id / "index.html").read_text()
@@ -431,7 +561,8 @@ def test_get_started_shows_local_addresses_as_code_and_links_the_deployment_fami
 ):
     page = built_site / "get-started" / "index.html"
     html = page.read_text()
-    assert re.search(r"<code[^>]*>(<span[^>]*>)?http://localhost:8080/Plone<", html)
+    assert re.search(r"<code[^>]*>(<span[^>]*>)?http://localhost:8080/<", html)
+    assert "localhost:8080/Plone" not in html
     assert 'href="http://localhost' not in html
     assert 'href="../deployment/"' in section(page, "not-included")
 

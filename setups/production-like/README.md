@@ -15,7 +15,7 @@ make plone-run    # Zope on :8081 (foreground)
 make seed         # optional: populate with example content
 ```
 
-Browse to **http://localhost:8080/Plone** (nginx → Zope on :8081).
+Browse to **http://localhost:8080/** (nginx → Zope on :8081).
 Default admin login: **admin / admin1234** (set in `.env`).
 
 ## What runs where

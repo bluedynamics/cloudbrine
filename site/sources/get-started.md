@@ -1,5 +1,5 @@
 ---
-description: Try Cloudbrine Database, Catalog and Imagescaling on your machine with the production-like setup of the Cloudbrine repository.
+description: Try Cloudbrine Database (zodb-pgjsonb), Cloudbrine Catalog (plone.pgcatalog) and Cloudbrine Imagescaling (plone.pgthumbor) on your machine with the production-like setup of the Cloudbrine repository.
 ---
 
 # Get started
@@ -25,7 +25,7 @@ cd cloudbrine/setups/production-like
 
 ## Start the setup
 
-Only the optional `make seed` needs a checkout of Cloudbrine Catalog under `sources/` in the repository root.
+Only the optional `make seed` needs a checkout of `plone-pgcatalog` under `sources/` in the repository root.
 Before `make seed`, run `../../bootstrap-sources.sh` once from `setups/production-like`.
 The script clones all package repositories into `sources/`.
 
@@ -45,7 +45,7 @@ This is expected.
 
 ## Where to look
 
-- `http://localhost:8080/Plone` is the Plone site, served through nginx.
+- `http://localhost:8080/` is the Plone site, served through nginx.
 - The admin login is `admin` with the password `admin1234`.
   It is set in `.env` and is meant for a local machine only.
 - `http://localhost:3001` is Grafana, with the metrics and traces of [plone.observability](https://plone.github.io/plone.observability/).
