@@ -6,7 +6,10 @@ Kubernetes. It rests on three ideas:
 1. You can analyze your data outside Plone, with PostgreSQL and JSONB.
 2. Image scales live outside the database and Plone. S3 and Thumbor serve them,
    so there is less overhead.
-3. Plone runs better under Kubernetes.
+3. The Deployment family provides tools to deploy, cache and configure Plone
+   on Kubernetes: `cdk8s-plone` generates the manifests, `cloud-vinyl` operates
+   Vinyl Cache clusters, and `plone.registryfromenviron` takes registry values
+   from environment variables.
 
 Website: <https://cloudbrine.org>
 
@@ -22,8 +25,8 @@ own repositories.
 | Database | Cloudbrine Database Codec | `zodb-json-codec` | [bluedynamics/zodb-json-codec](https://github.com/bluedynamics/zodb-json-codec) |
 | Database | Cloudbrine Database S3 Blobs | `zodb-s3blobs` | [bluedynamics/zodb-s3blobs](https://github.com/bluedynamics/zodb-s3blobs) |
 | Database | Cloudbrine Database Convert | `zodb-convert` | [bluedynamics/zodb-convert](https://github.com/bluedynamics/zodb-convert) |
-| Catalog | Cloudbrine Catalog | `plone-pgcatalog` | [bluedynamics/plone-pgcatalog](https://github.com/bluedynamics/plone-pgcatalog) |
-| Imagescaling | Cloudbrine Imagescaling | `plone-pgthumbor` | [bluedynamics/plone-pgthumbor](https://github.com/bluedynamics/plone-pgthumbor) |
+| Catalog | Cloudbrine Catalog | `plone.pgcatalog` | [bluedynamics/plone-pgcatalog](https://github.com/bluedynamics/plone-pgcatalog) |
+| Imagescaling | Cloudbrine Imagescaling | `plone.pgthumbor` | [bluedynamics/plone-pgthumbor](https://github.com/bluedynamics/plone-pgthumbor) |
 | Imagescaling | Cloudbrine Imagescaling Blob Loader | `zodb-pgjsonb-thumborblobloader` | [bluedynamics/zodb-pgjsonb-thumborblobloader](https://github.com/bluedynamics/zodb-pgjsonb-thumborblobloader) |
 | Deployment | Cloudbrine Deployment CDK8s | `cdk8s-plone` | [bluedynamics/cdk8s-plone](https://github.com/bluedynamics/cdk8s-plone) |
 | Deployment | cloud-vinyl (role: Cache) | `cloud-vinyl` | [bluedynamics/cloud-vinyl](https://github.com/bluedynamics/cloud-vinyl) |
@@ -48,9 +51,9 @@ HTTPS. If you have push access, mxdev pushes over SSH.
 Both setups need Docker. Each has its own README with the full steps.
 
 - [`setups/devall`](setups/devall/README.md) is for local development. It
-  starts PostgreSQL and Apache Tika as containers. Plone and Thumbor run as
-  host processes, and the Cloudbrine packages are installed editable from
-  `sources/`. Volto is optional.
+  starts PostgreSQL, Apache Tika and nginx as containers. Plone and Thumbor
+  run as host processes, and the Cloudbrine packages are installed editable
+  from `sources/`. Volto is optional.
 - [`setups/production-like`](setups/production-like/README.md) installs the
   released PyPI versions of the packages. It starts PostgreSQL, Apache Tika, a
   Tika worker, Thumbor, nginx and an observability backend as containers.
