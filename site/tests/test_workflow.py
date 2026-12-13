@@ -17,14 +17,29 @@ def test_schedule_matches_what_the_status_page_says(built_site):
     assert "rebuilt every six hours" in visible_text(page)
 
 
-def test_pull_requests_build_but_do_not_deploy():
+ON_MAIN = "github.ref == 'refs/heads/main'"
+
+
+def test_pull_requests_build_and_only_main_deploys():
     workflow, triggers = load_workflow()
     assert "pull_request" in triggers
-    assert workflow["jobs"]["deploy"]["if"] == "github.event_name != 'pull_request'"
+    deploy = workflow["jobs"]["deploy"]
+    assert deploy["if"] == ON_MAIN
+    assert deploy["needs"] == "build"
     upload = [
         s
         for s in workflow["jobs"]["build"]["steps"]
         if "upload-pages-artifact" in s.get("uses", "")
     ]
     assert len(upload) == 1
-    assert upload[0]["if"] == "github.event_name != 'pull_request'"
+    assert upload[0]["if"] == ON_MAIN
+
+
+def test_only_the_deploy_job_may_write():
+    workflow, _ = load_workflow()
+    assert workflow["permissions"] == {"contents": "read"}
+    assert "permissions" not in workflow["jobs"]["build"]
+    assert workflow["jobs"]["deploy"]["permissions"] == {
+        "pages": "write",
+        "id-token": "write",
+    }
