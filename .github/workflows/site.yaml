@@ -4,9 +4,19 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
+    paths:
+      - "site/**"
+      - "artwork/**"
+      - "bootstrap-sources.sh"
+      - "setups/production-like/**"
+      - ".github/workflows/site.yaml"
   pull_request:
-    paths: ["site/**", "artwork/**", "bootstrap-sources.sh", ".github/workflows/site.yaml"]
+    paths:
+      - "site/**"
+      - "artwork/**"
+      - "bootstrap-sources.sh"
+      - "setups/production-like/**"
+      - ".github/workflows/site.yaml"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:

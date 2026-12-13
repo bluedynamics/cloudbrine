@@ -85,13 +85,32 @@ def test_failed_requests_become_none():
 
 
 def test_strict_fails_when_no_version_at_all(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.setattr(fetch_status, "default_http", FakeHttp({}))
     out = tmp_path / "status.json"
     assert fetch_status.main(["--out", str(out), "--strict"]) == 1
     assert not out.exists()
 
 
+ONE_VERSION = {"https://pypi.org/pypi/zodb-pgjsonb/json": {"info": {"version": "1.19.2"}}}
+
+
+def test_strict_fails_when_a_token_is_set_and_no_count_came_back(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_VERSION))
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 1
+    assert not out.exists()
+    assert "no count" in capsys.readouterr().err
+    monkeypatch.delenv("GITHUB_TOKEN")
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 0
+    assert out.exists()
+
+
 def test_not_strict_writes_partial_data(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.setattr(fetch_status, "default_http", FakeHttp({}))
     out = tmp_path / "status.json"
     assert fetch_status.main(["--out", str(out)]) == 0

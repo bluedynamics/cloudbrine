@@ -157,7 +157,9 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--data", type=Path, default=SITE / "sources/_data/packages.yaml")
     parser.add_argument("--out", type=Path, default=SITE / "sources/_data/status.json")
     parser.add_argument(
-        "--strict", action="store_true", help="fail if no version could be found"
+        "--strict",
+        action="store_true",
+        help="fail if no version could be found, or no count although a token is set",
     )
     return parser.parse_args(argv)
 
@@ -173,6 +175,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     counts = sum(e["issues"] is not None and e["prs"] is not None for e in entries)
     if args.strict and versions == 0:
         print("no version could be fetched (--strict)", file=sys.stderr)
+        return 1
+    if args.strict and token and counts == 0:
+        print("no count could be fetched although a token is set (--strict)", file=sys.stderr)
         return 1
     args.out.write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
     print(f"versions {versions}/{total}, counts {counts}/{total}")
