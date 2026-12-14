@@ -21,7 +21,7 @@ It has no main package, and each of its three packages has a role of its own:
 
 ## How the parts work together
 
-You describe a Plone site in TypeScript or Python with the constructs of Cloudbrine Deployment CDK8s.
+You describe a Plone site in TypeScript with the constructs of Cloudbrine Deployment CDK8s.
 `cdk8s synth` turns this code into plain Kubernetes manifests.
 You apply them with `kubectl` or through a GitOps controller.
 
