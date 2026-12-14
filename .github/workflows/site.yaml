@@ -1,0 +1,72 @@
+---
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "artwork/**"
+      - "bootstrap-sources.sh"
+      - "setups/production-like/**"
+      - ".github/workflows/site.yaml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "artwork/**"
+      - "bootstrap-sources.sh"
+      - "setups/production-like/**"
+      - ".github/workflows/site.yaml"
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: astral-sh/setup-uv@v7
+      - name: Install dependencies
+        run: |
+          uv venv site/.venv
+          uv pip install --python site/.venv -r site/requirements.txt
+      - name: Fetch status data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: site/.venv/bin/python site/scripts/fetch_status.py --strict
+      - name: Check prose
+        run: bash site/check-prose.sh $(find site/sources -name '*.md' -not -name about.md)
+      - name: Test
+        run: site/.venv/bin/pytest site/tests -v
+      - name: Build site
+        run: site/.venv/bin/sphinx-build -W --keep-going -b dirhtml site/sources site/html
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/html
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: "${{ steps.deployment.outputs.page_url }}"
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

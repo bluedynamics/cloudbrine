@@ -38,10 +38,9 @@ pursuant to § 25 Mediengesetz (MedienG).
 
 Klein & Partner KG
 Kirchgasse 6
-6176 Völs in Tirol, Austria
+6176 Völs, Austria
 
 Email: office@kleinundpartner.at
-Phone: +43 699 1602019-0
 Website: <https://kleinundpartner.at>
 
 ### Company details
@@ -49,7 +48,6 @@ Website: <https://kleinundpartner.at>
 - Legal form: Kommanditgesellschaft (limited partnership)
 - Commercial register: FN 252787x, Landesgericht Innsbruck
 - Managing director: Jens W. Klein
-- VAT identification number: ATU61269629
 
 ### Editorial line
 
@@ -99,8 +97,8 @@ office@kleinundpartner.at.
 ### The short version
 
 This website sets no cookies, uses no analytics and no tracking, and has no
-forms and no user accounts. It loads no fonts, scripts or images from other
-servers. We do not collect personal data through it ourselves.
+contact forms and no user accounts. It loads no fonts, scripts or images from
+other servers. We do not collect personal data through it ourselves.
 
 ### Hosting
 

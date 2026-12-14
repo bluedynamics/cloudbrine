@@ -2,8 +2,9 @@
 
 Runs the full cloudbrine chain (zodb-json-codec → zodb-pgjsonb → plone-pgcatalog
 → plone-pgthumbor, plus the Thumbor loader) with all five cloudbrine packages
-installed editable from `../../sources/`. Only PostgreSQL and Apache Tika run
-as containers; Plone (Zope) and Thumbor run as host processes via mxmake.
+installed editable from `../../sources/`. PostgreSQL, Apache Tika and nginx
+run as containers, and so does the optional Volto frontend. Plone (Zope) and
+Thumbor run as host processes via mxmake.
 
 ## Quick start
 
@@ -16,7 +17,7 @@ make plone-run    # Zope on :8081 (foreground)
 make thumbor-run  # Thumbor on :8888 (foreground)
 ```
 
-Browse to **http://localhost:8080/Plone** (nginx → Zope on 8081).
+Browse to **http://localhost:8080/** (nginx → Zope on 8081).
 Signed Thumbor URLs reach Thumbor via **http://localhost:8080/thumbor/…**.
 Default admin login: **admin / admin** (set in `.env`).
 

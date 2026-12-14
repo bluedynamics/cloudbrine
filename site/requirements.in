@@ -1,0 +1,9 @@
+# Direct dependencies of the site. site/requirements.txt pins them with
+# everything they pull in:
+#   uv pip compile --universal --python-version 3.13 site/requirements.in -o site/requirements.txt
+sphinx
+myst-parser
+shibuya
+sphinx-copybutton
+pyyaml
+pytest

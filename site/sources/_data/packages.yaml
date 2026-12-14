@@ -1,0 +1,101 @@
+families:
+  - id: database
+    name: Cloudbrine Database
+    tagline: ZODB on PostgreSQL, with object state stored as queryable JSONB.
+    packages:
+      - name: zodb-pgjsonb
+        repo: bluedynamics/zodb-pgjsonb
+        pypi: zodb-pgjsonb
+        docs: https://bluedynamics.github.io/zodb-pgjsonb/
+        license: ZPL-2.1
+        summary: ZODB storage adapter using PostgreSQL JSONB
+      - name: zodb-json-codec
+        role: Codec
+        repo: bluedynamics/zodb-json-codec
+        pypi: zodb-json-codec
+        docs: https://bluedynamics.github.io/zodb-json-codec/
+        license: MIT
+        summary: Fast pickle to JSON transcoder for ZODB, implemented in Rust
+      - name: zodb-s3blobs
+        role: S3 Blobs
+        repo: bluedynamics/zodb-s3blobs
+        pypi: zodb-s3blobs
+        license: ZPL-2.1
+        summary: Store ZODB blobs in S3-compatible object storage
+        docs_in:
+          - title: Configure S3 blobs
+            url: https://bluedynamics.github.io/zodb-pgjsonb/how-to/configure-s3-blobs.html
+      - name: zodb-convert
+        role: Convert
+        repo: bluedynamics/zodb-convert
+        pypi: zodb-convert
+        license: ZPL-2.1
+        summary: Generic ZODB storage conversion tool
+        docs_in:
+          - title: Migrate with zodb-convert
+            url: https://bluedynamics.github.io/zodb-pgjsonb/how-to/migrate-with-zodbconvert.html
+  - id: catalog
+    name: Cloudbrine Catalog
+    tagline: The Plone catalog in PostgreSQL.
+    packages:
+      - name: plone.pgcatalog
+        repo: bluedynamics/plone-pgcatalog
+        pypi: plone.pgcatalog
+        docs: https://bluedynamics.github.io/plone-pgcatalog/
+        license: GPL-2.0-only
+        summary: PostgreSQL-backed catalog for Plone
+  - id: imagescaling
+    name: Cloudbrine Imagescaling
+    tagline: Thumbor scales images on demand.
+    packages:
+      - name: plone.pgthumbor
+        repo: bluedynamics/plone-pgthumbor
+        pypi: plone.pgthumbor
+        docs: https://bluedynamics.github.io/plone-pgthumbor/
+        license: GPL-2.0-only
+        summary: Thumbor image scaling for Plone
+      - name: zodb-pgjsonb-thumborblobloader
+        role: Blob Loader
+        repo: bluedynamics/zodb-pgjsonb-thumborblobloader
+        pypi: zodb-pgjsonb-thumborblobloader
+        license: ZPL-2.1
+        summary: Thumbor image loader reading blobs from zodb-pgjsonb
+        docs_in:
+          - title: Install plone.pgthumbor
+            url: https://bluedynamics.github.io/plone-pgthumbor/how-to/install.html
+  - id: deployment
+    name: Cloudbrine Deployment
+    tagline: Tools for running Plone in containers and on Kubernetes.
+    packages:
+      - name: cdk8s-plone
+        role: CDK8s
+        repo: bluedynamics/cdk8s-plone
+        pypi: cdk8s-plone
+        docs: https://bluedynamics.github.io/cdk8s-plone/
+        license: Apache-2.0
+        summary: Plone backend and frontend for Kubernetes with cdk8s
+      - name: cloud-vinyl
+        role: Cache
+        own_name: true
+        repo: bluedynamics/cloud-vinyl
+        docs: https://bluedynamics.github.io/cloud-vinyl/
+        license: Apache-2.0
+        summary: Kubernetes operator for Vinyl Cache clusters
+      - name: plone.registryfromenviron
+        role: Config
+        repo: bluedynamics/plone-registryfromenviron
+        pypi: plone.registryfromenviron
+        license: GPL-2.0-only
+        summary: Override plone.registry values from environment variables
+    works_with:
+      - name: plone.observability
+        repo: plone/plone.observability
+        pypi: plone.observability
+        docs: https://plone.github.io/plone.observability/
+        license: GPL-2.0-only
+        summary: Kubernetes-style health probes and metrics for Plone
+      - name: cookiecutter-zope-instance
+        repo: plone/cookiecutter-zope-instance
+        docs: https://plone.github.io/cookiecutter-zope-instance/
+        license: BSD-3-Clause
+        summary: Cookiecutter template for the configuration of a Zope 5 WSGI instance

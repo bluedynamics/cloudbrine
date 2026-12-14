@@ -1,5 +1,5 @@
 # Per-source clones are independent repos — keep them out of the parent
-sources/
+/sources/
 
 # Local artifacts not relevant to this workspace
 bench_profile.txt
