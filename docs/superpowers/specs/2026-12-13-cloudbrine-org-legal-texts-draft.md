@@ -97,8 +97,8 @@ office@kleinundpartner.at.
 ### The short version
 
 This website sets no cookies, uses no analytics and no tracking, and has no
-forms and no user accounts. It loads no fonts, scripts or images from other
-servers. We do not collect personal data through it ourselves.
+contact forms and no user accounts. It loads no fonts, scripts or images from
+other servers. We do not collect personal data through it ourselves.
 
 ### Hosting
 
