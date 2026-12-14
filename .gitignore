@@ -25,3 +25,11 @@ setups/*/.env
 .DS_Store
 *.swp
 *.swo
+/plans/
+.superpowers/
+site/html/
+site/linkcheck/
+site/.venv/
+site/sources/_data/status.json
+__pycache__/
+.pytest_cache/

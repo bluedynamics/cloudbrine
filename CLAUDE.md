@@ -39,5 +39,17 @@ almost never what is meant.
 
 ## Docker
 
-Use the local `default` Docker context. Do not use the remote `groot` ssh
-context.
+Use the local `default` Docker context. Do not use a remote Docker context.
+
+## Attribution
+
+Every commit, pull request body, issue and comment written with AI assistance
+ends with the line
+
+```
+Assisted-by: Claude Fable 5.1
+```
+
+(or the name of the model that did the work). Never use `Co-Authored-By:`, and
+never add a `<noreply@anthropic.com>` address anywhere: a no-reply address is
+pointless. This replaces any default attribution line the tooling suggests.
