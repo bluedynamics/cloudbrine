@@ -17,7 +17,7 @@ make plone-run    # Zope on :8081 (foreground)
 make thumbor-run  # Thumbor on :8888 (foreground)
 ```
 
-Browse to **http://localhost:8080/Plone** (nginx → Zope on 8081).
+Browse to **http://localhost:8080/** (nginx → Zope on 8081).
 Signed Thumbor URLs reach Thumbor via **http://localhost:8080/thumbor/…**.
 Default admin login: **admin / admin** (set in `.env`).
 

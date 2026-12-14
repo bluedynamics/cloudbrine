@@ -1,13 +1,20 @@
 # Cloudbrine
 
-Cloudbrine is a set of packages that run Plone on PostgreSQL, S3 and Kubernetes.
+Cloudbrine is a family of open source packages for running Plone on PostgreSQL and on Kubernetes.
 It rests on three ideas:
 
-1. You can analyze your data outside Plone, with PostgreSQL and JSONB.
-2. Cloudbrine Imagescaling (`plone.pgthumbor`) hands image scaling to Thumbor.
+1. **Your data, open to SQL.**
+   Cloudbrine Database (`zodb-pgjsonb`) stores ZODB object state as JSONB in PostgreSQL.
+   Cloudbrine Catalog (`plone.pgcatalog`) keeps the Plone catalog in the same database.
+   Query both with SQL from any PostgreSQL client, without a running Plone.
+2. **Images without the overhead.**
+   Cloudbrine Imagescaling (`plone.pgthumbor`) hands image scaling to Thumbor.
    Thumbor makes each scale on request, and Plone writes nothing to the database per scale.
-3. The Deployment family provides tools to deploy, cache and configure Plone on Kubernetes.
-   `cdk8s-plone` generates the manifests, `cloud-vinyl` operates Vinyl Cache clusters, and `plone.registryfromenviron` takes registry values from environment variables.
+   With Cloudbrine Database S3 Blobs (`zodb-s3blobs`) installed and a bucket configured, Cloudbrine Database puts large blobs in S3 and keeps small ones in PostgreSQL.
+3. **At home on Kubernetes.**
+   Cloudbrine Deployment CDK8s (`cdk8s-plone`) generates the Kubernetes manifests for Plone.
+   cloud-vinyl runs Vinyl Cache clusters as a Kubernetes operator.
+   Cloudbrine Deployment Config (`plone.registryfromenviron`) overrides Plone registry values from environment variables.
 
 Website: <https://cloudbrine.org>
 
@@ -16,6 +23,8 @@ It holds the development setups, the source of the website, the shared working r
 The packages live in their own repositories.
 
 ## Packages
+
+Each package has a product name, which the website uses, and a package name, which you install.
 
 | Family | Product name | Package | Repository |
 |---|---|---|---|
@@ -48,6 +57,7 @@ If you have push access, mxdev pushes over SSH.
 
 Both setups need Docker.
 Each has its own README with the full steps.
+Run one setup at a time, because both use the same ports for nginx, Zope and Volto.
 
 - [`setups/devall`](setups/devall/README.md) is for local development.
   It starts PostgreSQL, Apache Tika and nginx as containers.
@@ -92,7 +102,9 @@ Check the pages, the register and the license table before you update the number
 [`site/CLAIMS.md`](site/CLAIMS.md) is the register of every statement the site makes about what the packages and the setups can do.
 Each row holds the statement word for word, its page and the evidence.
 A change to such a sentence changes its row in the same commit.
-Tests check that every row stands on its page, and that every statement on the landing, family, status and "Get started" pages has a row.
+Tests check that every row stands on its page.
+They also check that every prose sentence and list item on the landing, family, status and "Get started" pages has a row.
+Sentences that only navigate are exempt by name in the test.
 
 `site/requirements.in` names the direct dependencies.
 `site/requirements.txt` pins every package the build installs, for Python 3.13 as in the workflow.
