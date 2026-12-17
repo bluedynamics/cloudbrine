@@ -159,7 +159,11 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="fail if no version could be found, or no count although a token is set",
+        help=(
+            "fail if no version could be found, if a source (PyPI, GitHub releases) "
+            "brought no version although it has packages, "
+            "or if no count could be found although a token is set"
+        ),
     )
     return parser.parse_args(argv)
 
@@ -176,6 +180,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.strict and versions == 0:
         print("no version could be fetched (--strict)", file=sys.stderr)
         return 1
+    if args.strict:
+        for name, wants_pypi in (("PyPI", True), ("GitHub releases", False)):
+            answers = [
+                e["version"]
+                for package, e in zip(all_packages(families), entries)
+                if bool(package.pypi) == wants_pypi
+            ]
+            if answers and all(version is None for version in answers):
+                print(f"no version from {name} (--strict)", file=sys.stderr)
+                return 1
     if args.strict and token and counts == 0:
         print("no count could be fetched although a token is set (--strict)", file=sys.stderr)
         return 1

@@ -37,4 +37,4 @@ An interrupted migration resumes with `--incremental`.
 
 [Cloudbrine Catalog](catalog.md) (`plone.pgcatalog`) builds on Cloudbrine Database and writes the catalog into extra columns of the same rows.
 
-The [documentation of Cloudbrine Database](https://bluedynamics.github.io/zodb-pgjsonb/) has the configuration, the schema and the migration steps.
+The [documentation of Cloudbrine Database](https://zodb-pgjsonb.cloudbrine.org/) has the configuration, the schema and the migration steps.

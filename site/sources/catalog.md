@@ -33,4 +33,4 @@ The jobs for this worker wait in a queue in PostgreSQL.
 
 Because the catalog lives in PostgreSQL, any PostgreSQL client can query it with SQL.
 
-The [documentation of Cloudbrine Catalog](https://bluedynamics.github.io/plone-pgcatalog/) covers the installation, the migration from ZCatalog and the details of each query.
+The [documentation of Cloudbrine Catalog](https://plone-pgcatalog.cloudbrine.org/) covers the installation, the migration from ZCatalog and the details of each query.
