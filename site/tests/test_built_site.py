@@ -9,18 +9,21 @@ from cloudbrine import all_packages, display_name
 from helpers import (
     ALL_PACKAGE_NAMES,
     FAMILIES,
-    OWN_HOST,
     REPO,
-    URL_IN_CSS,
     VOID_TAGS,
     canonical,
     element,
-    external_resource_hosts,
     link_targets,
     pages,
     publisher_name_hits,
     section,
     text_of,
+)
+from thirdparty import (
+    FLAG_FONT_URL,
+    OWN_HOST,
+    URL_IN_CSS,
+    external_resource_hosts,
     unicode_ranges,
     visible_text,
 )
@@ -52,13 +55,6 @@ def test_no_page_loads_third_party_resources(built_site):
         for p in pages(built_site)
     }
     assert {k: v for k, v in offenders.items() if v} == {}
-
-
-# The theme's flag font. Browsers fetch it only for a character in its unicode-range.
-FLAG_FONT_URL = (
-    "https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/"
-    "TwemojiCountryFlags.woff2"
-)
 
 
 def test_the_only_foreign_url_in_css_is_the_flag_font(built_site):

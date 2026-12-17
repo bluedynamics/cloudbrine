@@ -1,0 +1,225 @@
+import subprocess
+import sys
+
+import check_docs
+import pytest
+from check_docs import check, main
+from thirdparty import FLAG_FONT_URL
+
+HOST = "zodb-json-codec.cloudbrine.org"
+REPO = "zodb-json-codec"
+
+FOOT = """<div class="sy-foot-copyright">
+  <p>© 2026 Klein &amp; Partner KG ·
+    <a href="https://cloudbrine.org/about/#legal-notice">Legal notice</a> ·
+    <a href="https://cloudbrine.org/about/#privacy">Privacy</a></p>
+  <p class="cb-ai-note">Most of the code of the packages, this site and its images were created with AI assistance and are reviewed and maintained by people.
+    <a href="https://cloudbrine.org/about/#ai">Details</a></p>
+</div>"""
+
+PAGE = """<!DOCTYPE html>
+<html><head>
+<link rel="canonical" href="https://{host}/{path}">
+<link rel="stylesheet" href="_static/theme.css">
+{head}
+</head><body>
+<header><a href="https://cloudbrine.org/">Cloudbrine</a></header>
+<main><p>Hello</p>{body}</main>
+<footer>{foot}</footer>
+</body></html>
+"""
+
+CSS = f"""@font-face {{
+  font-family: "Flags";
+  src: url({FLAG_FONT_URL}) format("woff2");
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4;
+}}
+"""
+
+
+def _page(path="index.html", head="", body="", foot=FOOT, host=HOST):
+    return PAGE.format(host=host, path=path, head=head, body=body, foot=foot)
+
+
+@pytest.fixture
+def docs(tmp_path):
+    (tmp_path / "how-to").mkdir()
+    (tmp_path / "_static").mkdir()
+    (tmp_path / "index.html").write_text(_page())
+    (tmp_path / "how-to/page.html").write_text(_page("how-to/page.html"))
+    (tmp_path / "_static/theme.css").write_text(CSS)
+    return tmp_path
+
+
+def _write(docs, name, text):
+    (docs / name).write_text(text)
+
+
+def test_clean_build_has_no_findings(docs):
+    # The fixture's theme.css holds the flag font URL, which is allowed.
+    assert check(docs, HOST, REPO) == []
+
+
+@pytest.mark.parametrize(
+    ("head", "host"),
+    [
+        (
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">',
+            "fonts.googleapis.com",
+        ),
+        (
+            '<script type="module">import mermaid from '
+            '"https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";</script>',
+            "cdn.jsdelivr.net",
+        ),
+    ],
+)
+def test_foreign_resource_is_reported(docs, head, host):
+    _write(docs, "index.html", _page(head=head))
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith("index.html: ")
+    assert host in findings[0]
+
+
+def test_foreign_css_url_is_reported(docs):
+    _write(
+        docs,
+        "_static/theme.css",
+        CSS + "a { background: url(https://example.org/x.woff2); }\n",
+    )
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith("_static/theme.css: ")
+    assert "example.org" in findings[0]
+
+
+def test_flag_character_on_a_page_is_reported(docs):
+    _write(
+        docs,
+        "how-to/page.html",
+        _page("how-to/page.html", body="<p>\U0001f1e6\U0001f1f9</p>"),
+    )
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith("how-to/page.html: ")
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        '<div class="js-repo-stats"></div>',
+        '<iconify-icon icon="x"></iconify-icon>',
+        '<div class="copy-page-wrapper"></div>',
+    ],
+)
+def test_trigger_markup_is_reported(docs, markup):
+    _write(docs, "index.html", _page(body=markup))
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith("index.html: ")
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        (
+            "index.html",
+            '<a href="https://bluedynamics.github.io/zodb-json-codec/x.html">x</a>',
+        ),
+        ("index.html", '<link rel="alternate" href="/zodb-json-codec/llms.txt">'),
+        ("_static/site.webmanifest", '{"start_url": "/zodb-json-codec/"}'),
+    ],
+)
+def test_old_address_is_reported(docs, name, text):
+    if name.endswith(".html"):
+        text = _page(head=text)
+    _write(docs, name, text)
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith(f"{name}: ")
+
+
+def test_other_github_io_docs_are_allowed(docs):
+    _write(
+        docs,
+        "index.html",
+        _page(body='<a href="https://bluedynamics.github.io/zodb-pgjsonb/">x</a>'),
+    )
+    assert check(docs, HOST, REPO) == []
+
+
+@pytest.mark.parametrize(
+    "canonical",
+    [
+        "",
+        '<link rel="canonical" href="https://bluedynamics.github.io/zodb-json-codec/">',
+    ],
+)
+def test_canonical_is_checked(docs, canonical):
+    page = _page()
+    page = page.replace(f'<link rel="canonical" href="https://{HOST}/index.html">', canonical)
+    _write(docs, "index.html", page)
+    findings = check(docs, HOST, REPO)
+    assert findings
+    assert all(f.startswith("index.html: ") for f in findings)
+    assert any("canonical" in f for f in findings)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        '<a href="https://cloudbrine.org/about/#legal-notice">Legal notice</a>',
+        '<a href="https://cloudbrine.org/about/#privacy">Privacy</a>',
+        '<a href="https://cloudbrine.org/about/#ai">Details</a>',
+        ' class="cb-ai-note"',
+    ],
+)
+def test_footer_is_checked(docs, missing):
+    assert missing in FOOT
+    _write(docs, "index.html", _page(foot=FOOT.replace(missing, "")))
+    findings = check(docs, HOST, REPO)
+    assert len(findings) >= 1
+    assert all(f.startswith("index.html: ") for f in findings)
+
+
+def test_navigation_is_checked(docs):
+    _write(
+        docs,
+        "index.html",
+        _page(body='<a href="https://cloudbrine.org/ecosystem.html">x</a>'),
+    )
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert "ecosystem" in findings[0]
+    page = _page().replace('<a href="https://cloudbrine.org/">Cloudbrine</a>', "")
+    _write(docs, "index.html", page)
+    findings = check(docs, HOST, REPO)
+    assert len(findings) == 1
+    assert findings[0].startswith("index.html: ")
+
+
+def test_main_exit_codes(docs, capsys):
+    argv = [str(docs), "--host", HOST, "--repo", REPO]
+    assert main(argv) == 0
+    assert capsys.readouterr().out == ""
+    _write(docs, "index.html", _page(body='<div class="js-repo-stats"></div>'))
+    assert main(argv) == 1
+    assert "index.html: " in capsys.readouterr().out
+
+
+def test_script_runs_with_the_system_python(docs):
+    result = subprocess.run(
+        [
+            sys.executable,
+            check_docs.__file__,
+            str(docs),
+            "--host",
+            HOST,
+            "--repo",
+            REPO,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert (result.returncode, result.stdout) == (0, "")
