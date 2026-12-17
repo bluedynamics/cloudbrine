@@ -120,13 +120,13 @@ def test_deployment_has_no_main_package():
         ),
         (
             lambda d: d["families"][0]["packages"][0].update(
-                docs="bluedynamics.github.io/zodb-pgjsonb/"
+                docs="zodb-pgjsonb.cloudbrine.org/"
             ),
             "zodb-pgjsonb.*docs.*https://",
         ),
         (
             lambda d: d["families"][0]["packages"][0].update(
-                docs="http://bluedynamics.github.io/zodb-pgjsonb/"
+                docs="http://zodb-pgjsonb.cloudbrine.org/"
             ),
             "zodb-pgjsonb.*docs.*https://",
         ),

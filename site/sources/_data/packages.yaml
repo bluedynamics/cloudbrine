@@ -6,14 +6,14 @@ families:
       - name: zodb-pgjsonb
         repo: bluedynamics/zodb-pgjsonb
         pypi: zodb-pgjsonb
-        docs: https://bluedynamics.github.io/zodb-pgjsonb/
+        docs: https://zodb-pgjsonb.cloudbrine.org/
         license: ZPL-2.1
         summary: ZODB storage adapter using PostgreSQL JSONB
       - name: zodb-json-codec
         role: Codec
         repo: bluedynamics/zodb-json-codec
         pypi: zodb-json-codec
-        docs: https://bluedynamics.github.io/zodb-json-codec/
+        docs: https://zodb-json-codec.cloudbrine.org/
         license: MIT
         summary: Fast pickle to JSON transcoder for ZODB, implemented in Rust
       - name: zodb-s3blobs
@@ -24,7 +24,7 @@ families:
         summary: Store ZODB blobs in S3-compatible object storage
         docs_in:
           - title: Configure S3 blobs
-            url: https://bluedynamics.github.io/zodb-pgjsonb/how-to/configure-s3-blobs.html
+            url: https://zodb-pgjsonb.cloudbrine.org/how-to/configure-s3-blobs.html
       - name: zodb-convert
         role: Convert
         repo: bluedynamics/zodb-convert
@@ -33,7 +33,7 @@ families:
         summary: Generic ZODB storage conversion tool
         docs_in:
           - title: Migrate with zodb-convert
-            url: https://bluedynamics.github.io/zodb-pgjsonb/how-to/migrate-with-zodbconvert.html
+            url: https://zodb-pgjsonb.cloudbrine.org/how-to/migrate-with-zodbconvert.html
   - id: catalog
     name: Cloudbrine Catalog
     tagline: The Plone catalog in PostgreSQL.
@@ -41,7 +41,7 @@ families:
       - name: plone.pgcatalog
         repo: bluedynamics/plone-pgcatalog
         pypi: plone.pgcatalog
-        docs: https://bluedynamics.github.io/plone-pgcatalog/
+        docs: https://plone-pgcatalog.cloudbrine.org/
         license: GPL-2.0-only
         summary: PostgreSQL-backed catalog for Plone
   - id: imagescaling
@@ -51,7 +51,7 @@ families:
       - name: plone.pgthumbor
         repo: bluedynamics/plone-pgthumbor
         pypi: plone.pgthumbor
-        docs: https://bluedynamics.github.io/plone-pgthumbor/
+        docs: https://plone-pgthumbor.cloudbrine.org/
         license: GPL-2.0-only
         summary: Thumbor image scaling for Plone
       - name: zodb-pgjsonb-thumborblobloader
@@ -62,7 +62,7 @@ families:
         summary: Thumbor image loader reading blobs from zodb-pgjsonb
         docs_in:
           - title: Install plone.pgthumbor
-            url: https://bluedynamics.github.io/plone-pgthumbor/how-to/install.html
+            url: https://plone-pgthumbor.cloudbrine.org/how-to/install.html
   - id: deployment
     name: Cloudbrine Deployment
     tagline: Tools for running Plone in containers and on Kubernetes.
@@ -71,14 +71,14 @@ families:
         role: CDK8s
         repo: bluedynamics/cdk8s-plone
         pypi: cdk8s-plone
-        docs: https://bluedynamics.github.io/cdk8s-plone/
+        docs: https://cdk8s-plone.cloudbrine.org/
         license: Apache-2.0
         summary: Plone backend and frontend for Kubernetes with cdk8s
       - name: cloud-vinyl
         role: Cache
         own_name: true
         repo: bluedynamics/cloud-vinyl
-        docs: https://bluedynamics.github.io/cloud-vinyl/
+        docs: https://cloud-vinyl.cloudbrine.org/
         license: Apache-2.0
         summary: Kubernetes operator for Vinyl Cache clusters
       - name: plone.registryfromenviron

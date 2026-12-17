@@ -26,7 +26,7 @@ def test_card_lists_packages_with_role_name_and_links():
     assert html.count('data-family="') == 4
     codec = text_of(html, 'data-package="zodb-json-codec"')
     assert "Codec" in codec and "zodb-json-codec" in codec
-    assert 'href="https://bluedynamics.github.io/zodb-json-codec/"' in html
+    assert 'href="https://zodb-json-codec.cloudbrine.org/"' in html
     assert 'href="database/"' in html
     assert 'href="../database/"' in render_family_cards(FAMILIES, root="../")
     assert "Works with" in text_of(html, 'data-family="deployment"')
@@ -43,7 +43,7 @@ def test_package_list_links_docs_github_and_pypi():
     main = text_of(html, 'data-package="zodb-pgjsonb"')
     assert "Cloudbrine Database" in main and "zodb-pgjsonb" in main
     for url in [
-        "https://bluedynamics.github.io/zodb-pgjsonb/",
+        "https://zodb-pgjsonb.cloudbrine.org/",
         "https://github.com/bluedynamics/zodb-pgjsonb",
         "https://pypi.org/project/zodb-pgjsonb/",
     ]:

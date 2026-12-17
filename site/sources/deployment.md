@@ -36,4 +36,4 @@ You apply them with `kubectl` or through a GitOps controller.
 cookiecutter-zope-instance writes a Zope configuration that can use Cloudbrine Database (`zodb-pgjsonb`).
 plone.observability gives Kubernetes separate liveness, readiness and startup probes for Plone.
 
-The documentation of [Cloudbrine Deployment CDK8s](https://bluedynamics.github.io/cdk8s-plone/), [cloud-vinyl](https://bluedynamics.github.io/cloud-vinyl/) and [Cloudbrine Deployment Config](https://github.com/bluedynamics/plone-registryfromenviron#readme) has the steps and the options.
+The documentation of [Cloudbrine Deployment CDK8s](https://cdk8s-plone.cloudbrine.org/), [cloud-vinyl](https://cloud-vinyl.cloudbrine.org/) and [Cloudbrine Deployment Config](https://github.com/bluedynamics/plone-registryfromenviron#readme) has the steps and the options.

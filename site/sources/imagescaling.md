@@ -42,4 +42,4 @@ The original stays unchanged.
 A changed image gets a new transaction ID and with it a new URL.
 No cache has to be invalidated.
 
-The [documentation of Cloudbrine Imagescaling](https://bluedynamics.github.io/plone-pgthumbor/) covers both packages, from the installation to the Thumbor configuration.
+The [documentation of Cloudbrine Imagescaling](https://plone-pgthumbor.cloudbrine.org/) covers both packages, from the installation to the Thumbor configuration.
