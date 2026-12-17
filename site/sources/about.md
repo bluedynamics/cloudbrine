@@ -94,8 +94,8 @@ This website sets no cookies, uses no analytics and no tracking, and has no
 contact forms and no user accounts. It loads no fonts, scripts or images from
 other servers. We do not collect personal data through it ourselves.
 
-The documentation sites of the packages, such as `zodb-pgjsonb.cloudbrine.org`,
-are part of this website.
+The documentation sites on subdomains of cloudbrine.org, such as
+`zodb-pgjsonb.cloudbrine.org`, are part of this website.
 
 ### Hosting
 
