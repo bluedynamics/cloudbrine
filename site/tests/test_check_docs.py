@@ -219,6 +219,70 @@ def test_wrapped_ai_line_is_accepted(docs):
     assert check(docs, HOST, REPO) == []
 
 
+STUB = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved to cloudbrine.org</title>
+<link rel="canonical" href="https://cloudbrine.org/status/">
+<meta http-equiv="refresh" content="0; url=https://cloudbrine.org/status/">
+</head>
+<body>
+<p>The package overview moved to <a href="https://cloudbrine.org/status/">cloudbrine.org/status/</a>.</p>
+</body>
+</html>
+"""
+
+
+def test_redirect_page_skips_the_page_chrome_checks(docs):
+    _write(docs, "ecosystem.html", STUB)
+    assert check(docs, HOST, REPO) == []
+
+
+def test_generated_redirect_page_is_accepted(docs):
+    (docs / "old").mkdir()
+    _write(
+        docs,
+        "old/page.html",
+        '<html><head><meta http-equiv="Refresh" content="0; URL=../how-to/page.html"></head></html>',
+    )
+    assert check(docs, HOST, REPO) == []
+
+
+def test_redirect_page_still_reports_third_party(docs):
+    stub = STUB.replace(
+        "</head>",
+        '<script src="https://cdn.jsdelivr.net/npm/x.js"></script>\n</head>',
+    )
+    _write(docs, "ecosystem.html", stub)
+    assert check(docs, HOST, REPO) == [
+        "ecosystem.html: request to third-party host cdn.jsdelivr.net"
+    ]
+
+
+def test_redirect_page_still_reports_the_old_address(docs):
+    stub = STUB.replace(
+        'content="0; url=https://cloudbrine.org/status/"',
+        'content="0; url=https://bluedynamics.github.io/zodb-json-codec/x.html"',
+    )
+    _write(docs, "ecosystem.html", stub)
+    assert check(docs, HOST, REPO) == [
+        "ecosystem.html: old address bluedynamics.github.io/zodb-json-codec"
+    ]
+
+
+def test_refresh_without_url_is_not_a_redirect(docs):
+    page = _page(head='<meta http-equiv="refresh" content="30">', foot="")
+    _write(docs, "index.html", page)
+    assert check(docs, HOST, REPO) == [
+        "index.html: footer lacks the legal notice link https://cloudbrine.org/about/#legal-notice",
+        "index.html: footer lacks the privacy link https://cloudbrine.org/about/#privacy",
+        "index.html: footer lacks the AI note link https://cloudbrine.org/about/#ai",
+        "index.html: footer lacks the AI line verbatim",
+        'index.html: footer lacks class="cb-ai-note"',
+    ]
+
+
 def test_main_exit_codes(docs, capsys):
     argv = [str(docs), "--host", HOST, "--repo", REPO]
     assert main(argv) == 0
