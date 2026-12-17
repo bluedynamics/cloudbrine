@@ -4,7 +4,8 @@
     python3 check_docs.py HTML_DIR --host HOST --repo REPO
 
 Exits 0 without output when the site is clean. Otherwise exits 1 and prints one line
-per finding, `<path relative to HTML_DIR>: <finding>`.
+per finding, `<path relative to HTML_DIR>: <finding>`. A HTML_DIR that is missing, not a
+directory or holds no `.html` file is a finding too, `<HTML_DIR>: <reason>`.
 
 Standard library only, so it runs with the system Python in any repository worktree.
 """
@@ -52,12 +53,13 @@ TRIGGERS = {
 
 
 class _Head(HTMLParser):
-    """The canonical link, the class names and the link targets of a page."""
+    """The canonical link, the link targets and the refresh redirect of a page."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.canonical: str | None = None
         self.hrefs: list[str] = []
+        self.refresh: str | None = None
 
     def handle_starttag(self, tag, attrs):
         values = {k: v or "" for k, v in attrs}
@@ -65,6 +67,13 @@ class _Head(HTMLParser):
             self.canonical = values.get("href", "")
         if tag == "a" and "href" in values:
             self.hrefs.append(values["href"])
+        if (
+            tag == "meta"
+            and values.get("http-equiv", "").strip().lower() == "refresh"
+            and "url=" in values.get("content", "").lower()
+            and self.refresh is None
+        ):
+            self.refresh = values["content"]
 
 
 def _flag_ranges(css_texts: list[str]) -> list[tuple[int, int]]:
@@ -91,6 +100,9 @@ def _old_address(repo: str) -> re.Pattern[str]:
 
 
 def _page_findings(text: str, host: str, flags: re.Pattern[str] | None) -> list[str]:
+    head = _Head()
+    head.feed(text)
+    head.close()
     findings = []
     for other in sorted(external_resource_hosts(text, own_host=host)):
         findings.append(f"request to third-party host {other}")
@@ -99,23 +111,22 @@ def _page_findings(text: str, host: str, flags: re.Pattern[str] | None) -> list[
             findings.append(f"markup that triggers third-party requests: {name}")
     if flags and (found := flags.findall(unescape(text))):
         findings.append(f"flag character loads the flag font: U+{ord(found[0]):X}")
-    head = _Head()
-    head.feed(text)
-    head.close()
-    canonical = head.canonical
-    if canonical is None:
-        findings.append("no canonical link")
-    elif not canonical.startswith(f"https://{host}/"):
-        findings.append(f"canonical link is not on {host}: {canonical}")
-    for label, href in FOOTER_LINKS.items():
-        if f'href="{href}"' not in text:
-            findings.append(f"footer lacks the {label} link {href}")
-    if " ".join(AI_LINE.split()) not in " ".join(visible_text(text).split()):
-        findings.append("footer lacks the AI line verbatim")
-    if not re.search(r"""class\s*=\s*["'][^"']*\bcb-ai-note\b""", text):
-        findings.append('footer lacks class="cb-ai-note"')
-    if SITE not in head.hrefs:
-        findings.append(f"navigation lacks the link to {SITE}")
+    # A redirect page has no theme chrome by design: no canonical, footer or navigation.
+    if head.refresh is None:
+        canonical = head.canonical
+        if canonical is None:
+            findings.append("no canonical link")
+        elif not canonical.startswith(f"https://{host}/"):
+            findings.append(f"canonical link is not on {host}: {canonical}")
+        for label, href in FOOTER_LINKS.items():
+            if f'href="{href}"' not in text:
+                findings.append(f"footer lacks the {label} link {href}")
+        if " ".join(AI_LINE.split()) not in " ".join(visible_text(text).split()):
+            findings.append("footer lacks the AI line verbatim")
+        if not re.search(r"""class\s*=\s*["'][^"']*\bcb-ai-note\b""", text):
+            findings.append('footer lacks class="cb-ai-note"')
+        if SITE not in head.hrefs:
+            findings.append(f"navigation lacks the link to {SITE}")
     for href in sorted(set(head.hrefs)):
         if urlparse(href).path.rsplit("/", 1)[-1] == "ecosystem.html":
             findings.append(f"navigation links to the old ecosystem page {href}")
@@ -125,6 +136,10 @@ def _page_findings(text: str, host: str, flags: re.Pattern[str] | None) -> list[
 def check(html_dir: Path, host: str, repo: str) -> list[str]:
     """Findings for the built site in html_dir, as `<relative path>: <finding>`."""
     html_dir = Path(html_dir)
+    if not html_dir.is_dir():
+        return [f"{html_dir}: not a directory"]
+    if next(html_dir.rglob("*.html"), None) is None:
+        return [f"{html_dir}: no .html file below it, nothing to check"]
     css_files = sorted(html_dir.rglob("*.css"))
     css_texts = [p.read_text(encoding="utf-8", errors="replace") for p in css_files]
     ranges = _flag_ranges(css_texts)
