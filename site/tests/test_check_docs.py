@@ -307,3 +307,20 @@ def test_script_runs_with_the_system_python(docs):
         text=True,
     )
     assert (result.returncode, result.stdout) == (0, "")
+
+
+def test_missing_html_dir_fails_naming_the_directory(tmp_path, capsys):
+    missing = tmp_path / "no-such-build"
+    assert main([str(missing), "--host", HOST, "--repo", REPO]) == 1
+    out = capsys.readouterr().out
+    assert str(missing) in out
+    assert "not a directory" in out
+
+
+def test_html_dir_without_html_files_fails_naming_the_directory(tmp_path, capsys):
+    (tmp_path / "_static").mkdir()
+    (tmp_path / "_static/theme.css").write_text(CSS)
+    assert main([str(tmp_path), "--host", HOST, "--repo", REPO]) == 1
+    out = capsys.readouterr().out
+    assert str(tmp_path) in out
+    assert "no .html file" in out

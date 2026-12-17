@@ -4,7 +4,8 @@
     python3 check_docs.py HTML_DIR --host HOST --repo REPO
 
 Exits 0 without output when the site is clean. Otherwise exits 1 and prints one line
-per finding, `<path relative to HTML_DIR>: <finding>`.
+per finding, `<path relative to HTML_DIR>: <finding>`. A HTML_DIR that is missing, not a
+directory or holds no `.html` file is a finding too, `<HTML_DIR>: <reason>`.
 
 Standard library only, so it runs with the system Python in any repository worktree.
 """
@@ -135,6 +136,10 @@ def _page_findings(text: str, host: str, flags: re.Pattern[str] | None) -> list[
 def check(html_dir: Path, host: str, repo: str) -> list[str]:
     """Findings for the built site in html_dir, as `<relative path>: <finding>`."""
     html_dir = Path(html_dir)
+    if not html_dir.is_dir():
+        return [f"{html_dir}: not a directory"]
+    if next(html_dir.rglob("*.html"), None) is None:
+        return [f"{html_dir}: no .html file below it, nothing to check"]
     css_files = sorted(html_dir.rglob("*.css"))
     css_texts = [p.read_text(encoding="utf-8", errors="replace") for p in css_files]
     ranges = _flag_ranges(css_texts)
