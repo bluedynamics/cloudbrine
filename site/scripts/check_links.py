@@ -8,7 +8,9 @@ cloudbrine.org itself and www.cloudbrine.org skipped; subdomains such as
 zodb-pgjsonb.cloudbrine.org are external and checked) and requests each with GET,
 following redirects. Exits 0 without output when all answer with a status below 400.
 Otherwise exits 1 and prints one line per failure, `<url> <status>`. Status 0 means
-no answer at all (DNS, connection, TLS or timeout error).
+no answer at all (DNS, connection, TLS or timeout error). A HTML_DIR that is missing,
+not a directory or holds no `.html` file fails as well, with the line
+`<HTML_DIR>: <reason>` and without any request.
 
 Standard library only, so it runs with the system Python in any repository worktree.
 """
@@ -101,7 +103,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("html_dir", type=Path)
     args = parser.parse_args(argv)
-    failures = check(targets(args.html_dir), _http)
+    html_dir = args.html_dir
+    if not html_dir.is_dir():
+        print(f"{html_dir}: not a directory")
+        return 1
+    if next(html_dir.rglob("*.html"), None) is None:
+        print(f"{html_dir}: no .html file below it, nothing to check")
+        return 1
+    failures = check(targets(html_dir), _http)
     for url, status in failures:
         print(f"{url} {status}")
     return 1 if failures else 0

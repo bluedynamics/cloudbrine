@@ -95,3 +95,28 @@ def test_http_reports_a_broken_server_answer_as_no_answer(monkeypatch):
 
     monkeypatch.setattr(check_links.urllib.request, "urlopen", broken)
     assert check_links._http("https://a.example/") == check_links.NO_ANSWER
+
+
+def _no_network(monkeypatch):
+    def fail(url):
+        raise AssertionError(f"request made: {url}")
+
+    monkeypatch.setattr(check_links, "_http", fail)
+
+
+def test_missing_html_dir_fails_naming_the_directory(tmp_path, monkeypatch, capsys):
+    _no_network(monkeypatch)
+    missing = tmp_path / "no-such-build"
+    assert main([str(missing)]) == 1
+    out = capsys.readouterr().out
+    assert str(missing) in out
+    assert "not a directory" in out
+
+
+def test_html_dir_without_html_files_fails_naming_the_directory(tmp_path, monkeypatch, capsys):
+    _no_network(monkeypatch)
+    _write(tmp_path, "style.css", "body {}")
+    assert main([str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert str(tmp_path) in out
+    assert "no .html file" in out
