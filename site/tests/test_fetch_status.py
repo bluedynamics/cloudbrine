@@ -92,7 +92,39 @@ def test_strict_fails_when_no_version_at_all(tmp_path, monkeypatch):
     assert not out.exists()
 
 
-ONE_VERSION = {"https://pypi.org/pypi/zodb-pgjsonb/json": {"info": {"version": "1.19.2"}}}
+ONE_PYPI = {"https://pypi.org/pypi/zodb-pgjsonb/json": {"info": {"version": "1.19.2"}}}
+ONE_RELEASE = {
+    "https://api.github.com/repos/bluedynamics/cloud-vinyl/releases/latest": {
+        "tag_name": "v1.3.0"
+    }
+}
+ONE_VERSION = {**ONE_PYPI, **ONE_RELEASE}
+
+
+def test_strict_fails_when_pypi_returns_nothing(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_RELEASE))
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 1
+    assert not out.exists()
+    assert "no version from PyPI (--strict)" in capsys.readouterr().err
+
+
+def test_strict_fails_when_releases_return_nothing(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_PYPI))
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 1
+    assert not out.exists()
+    assert "no version from GitHub releases (--strict)" in capsys.readouterr().err
+
+
+def test_strict_passes_when_one_package_is_missing(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_VERSION))
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 0
+    assert out.exists()
 
 
 def test_strict_fails_when_a_token_is_set_and_no_count_came_back(
