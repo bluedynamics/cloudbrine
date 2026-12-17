@@ -14,6 +14,7 @@ Standard library only, so it runs with the system Python in any repository workt
 """
 
 import argparse
+import http.client
 import sys
 import urllib.error
 import urllib.request
@@ -80,7 +81,7 @@ def _http(url: str) -> int:
         if error.code == 429:
             sleep(_retry_after(error.headers.get("Retry-After")))
         return error.code
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return NO_ANSWER
 
 

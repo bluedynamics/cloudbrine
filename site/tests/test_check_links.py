@@ -1,3 +1,5 @@
+import http.client
+
 import check_links
 from check_links import check, main, targets
 
@@ -35,7 +37,11 @@ def test_targets_own_host_is_a_parameter(tmp_path):
 
 
 def test_failures_are_reported():
-    answers = {"https://a.example/": 200, "https://b.example/": 404, "https://c.example/": 0}
+    answers = {
+        "https://a.example/": 200,
+        "https://b.example/": 404,
+        "https://c.example/": 0,
+    }
     failures = check(answers, answers.__getitem__)
     assert sorted(failures) == [("https://b.example/", 404), ("https://c.example/", 0)]
 
@@ -77,4 +83,15 @@ def test_retry_after_is_capped_and_defaults_when_unusable():
     assert check_links._retry_after("3") == 3
     assert check_links._retry_after("3600") == 60
     assert check_links._retry_after(None) == check_links.RETRY_AFTER_DEFAULT
-    assert check_links._retry_after("Wed, 21 Oct 2026 07:28:00 GMT") == check_links.RETRY_AFTER_DEFAULT
+    assert (
+        check_links._retry_after("Wed, 21 Oct 2026 07:28:00 GMT")
+        == check_links.RETRY_AFTER_DEFAULT
+    )
+
+
+def test_http_reports_a_broken_server_answer_as_no_answer(monkeypatch):
+    def broken(request, timeout=None):
+        raise http.client.BadStatusLine("garbage")
+
+    monkeypatch.setattr(check_links.urllib.request, "urlopen", broken)
+    assert check_links._http("https://a.example/") == check_links.NO_ANSWER
