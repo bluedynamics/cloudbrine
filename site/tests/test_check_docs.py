@@ -183,20 +183,40 @@ def test_footer_is_checked(docs, missing):
     assert all(f.startswith("index.html: ") for f in findings)
 
 
-def test_navigation_is_checked(docs):
-    _write(
-        docs,
-        "index.html",
-        _page(body='<a href="https://cloudbrine.org/ecosystem.html">x</a>'),
-    )
-    findings = check(docs, HOST, REPO)
-    assert len(findings) == 1
-    assert "ecosystem" in findings[0]
+@pytest.mark.parametrize(
+    "href",
+    [
+        "https://bluedynamics.github.io/zodb-pgjsonb/ecosystem.html",
+        "https://zodb-pgjsonb.cloudbrine.org/ecosystem.html",
+        "ecosystem.html",
+        "../ecosystem.html",
+    ],
+)
+def test_ecosystem_link_is_reported(docs, href):
+    _write(docs, "index.html", _page(body=f'<a href="{href}">Ecosystem</a>'))
+    assert check(docs, HOST, REPO) == [
+        f"index.html: navigation links to the old ecosystem page {href}"
+    ]
+
+
+def test_missing_site_link_is_reported(docs):
     page = _page().replace('<a href="https://cloudbrine.org/">Cloudbrine</a>', "")
     _write(docs, "index.html", page)
-    findings = check(docs, HOST, REPO)
-    assert len(findings) == 1
-    assert findings[0].startswith("index.html: ")
+    assert check(docs, HOST, REPO) == [
+        "index.html: navigation lacks the link to https://cloudbrine.org/"
+    ]
+
+
+def test_reworded_ai_line_is_reported(docs):
+    foot = FOOT.replace("were created with AI assistance", "were made with some AI help")
+    _write(docs, "index.html", _page(foot=foot))
+    assert check(docs, HOST, REPO) == ["index.html: footer lacks the AI line verbatim"]
+
+
+def test_wrapped_ai_line_is_accepted(docs):
+    foot = FOOT.replace("this site and", "this site\n    and")
+    _write(docs, "index.html", _page(foot=foot))
+    assert check(docs, HOST, REPO) == []
 
 
 def test_main_exit_codes(docs, capsys):

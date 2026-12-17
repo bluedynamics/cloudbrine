@@ -25,9 +25,14 @@ from thirdparty import (  # noqa: E402
     URL_IN_CSS,
     external_resource_hosts,
     unicode_ranges,
+    visible_text,
 )
 
 SITE = "https://cloudbrine.org/"
+AI_LINE = (
+    "Most of the code of the packages, this site and its images were created with AI "
+    "assistance and are reviewed and maintained by people."
+)
 FOOTER_LINKS = {
     "legal notice": f"{SITE}about/#legal-notice",
     "privacy": f"{SITE}about/#privacy",
@@ -105,13 +110,14 @@ def _page_findings(text: str, host: str, flags: re.Pattern[str] | None) -> list[
     for label, href in FOOTER_LINKS.items():
         if f'href="{href}"' not in text:
             findings.append(f"footer lacks the {label} link {href}")
+    if " ".join(AI_LINE.split()) not in " ".join(visible_text(text).split()):
+        findings.append("footer lacks the AI line verbatim")
     if not re.search(r"""class\s*=\s*["'][^"']*\bcb-ai-note\b""", text):
         findings.append('footer lacks class="cb-ai-note"')
     if SITE not in head.hrefs:
         findings.append(f"navigation lacks the link to {SITE}")
     for href in sorted(set(head.hrefs)):
-        parts = urlparse(href)
-        if parts.hostname == "cloudbrine.org" and parts.path.startswith("/ecosystem"):
+        if urlparse(href).path.rsplit("/", 1)[-1] == "ecosystem.html":
             findings.append(f"navigation links to the old ecosystem page {href}")
     return findings
 
