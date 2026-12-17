@@ -538,7 +538,14 @@ def test_about_has_publisher_and_legal_sections(built_site):
     for anchor in ["legal-notice", "privacy", "licenses", "ai", "trademarks"]:
         assert section(page, anchor), anchor
     text = visible_text(page.read_text())
-    for needle in ["Klein & Partner KG", "Kirchgasse 6", "6176 Völs", "FN 252787x", "office@kleinundpartner.at"]:
+    for needle in [
+        "Klein & Partner KG",
+        "Kirchgasse 6",
+        "6176 Völs",
+        "FN 252787x",
+        "office@kleinundpartner.at",
+        "zodb-pgjsonb.cloudbrine.org",
+    ]:
         assert needle in text, needle
     assert "[TODO" not in text and "[verify]" not in text
     assert "Google Fonts" not in text and "jsDelivr" not in text
