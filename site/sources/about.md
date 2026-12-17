@@ -80,7 +80,7 @@ organizations.
 
 ## Privacy
 
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 
 ### Who is responsible
 
@@ -93,6 +93,9 @@ office@kleinundpartner.at.
 This website sets no cookies, uses no analytics and no tracking, and has no
 contact forms and no user accounts. It loads no fonts, scripts or images from
 other servers. We do not collect personal data through it ourselves.
+
+The documentation sites of the packages, such as `zodb-pgjsonb.cloudbrine.org`,
+are part of this website.
 
 ### Hosting
 
