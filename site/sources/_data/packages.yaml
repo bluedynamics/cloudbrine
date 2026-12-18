@@ -70,7 +70,7 @@ families:
       - name: cdk8s-plone
         role: CDK8s
         repo: bluedynamics/cdk8s-plone
-        pypi: cdk8s-plone
+        npm: "@bluedynamics/cdk8s-plone"
         docs: https://cdk8s-plone.cloudbrine.org/
         license: Apache-2.0
         summary: Plone backend and frontend for Kubernetes with cdk8s
