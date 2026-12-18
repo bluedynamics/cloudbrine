@@ -25,6 +25,12 @@ def test_real_data_shape():
     assert all_packages(families)[0].name == "zodb-pgjsonb"
 
 
+def test_cdk8s_plone_comes_from_npm():
+    package = by_name(load_families(DATA))["cdk8s-plone"][1]
+    assert package.npm == "@bluedynamics/cdk8s-plone"
+    assert package.pypi is None
+
+
 def test_names_follow_the_rule():
     pk = by_name(load_families(DATA))
     assert display_name(*pk["zodb-pgjsonb"]) == "Cloudbrine Database"
@@ -135,6 +141,10 @@ def test_deployment_has_no_main_package():
                 url="how-to/configure-s3-blobs.html"
             ),
             "zodb-s3blobs.*docs_in.*https://",
+        ),
+        (
+            lambda d: d["families"][0]["packages"][0].update(npm="@bluedynamics/x"),
+            "zodb-pgjsonb.*pypi.*npm",
         ),
         (
             lambda d: d["families"][3]["works_with"][1].update(docs="https://"),

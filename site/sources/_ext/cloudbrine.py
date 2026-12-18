@@ -38,6 +38,7 @@ class Package:
     role: str | None = None
     own_name: bool = False
     pypi: str | None = None
+    npm: str | None = None
     docs: str | None = None
     docs_in: tuple[tuple[str, str], ...] = ()
 
@@ -52,7 +53,7 @@ class Family:
 
 
 PACKAGE_REQUIRED = ("name", "repo", "license", "summary")
-PACKAGE_OPTIONAL = ("role", "own_name", "pypi", "docs", "docs_in")
+PACKAGE_OPTIONAL = ("role", "own_name", "pypi", "npm", "docs", "docs_in")
 FAMILY_REQUIRED = ("id", "name", "tagline", "packages")
 FAMILY_OPTIONAL = ("works_with",)
 
@@ -114,6 +115,8 @@ def _build_package(
     if not isinstance(repo, str) or repo.count("/") != 1 or not all(repo.split("/")):
         raise DataError(f"{label}: repo must have the form org/repo")
     _check_role(entry, in_works_with, label)
+    if entry.get("pypi") and entry.get("npm"):
+        raise DataError(f"{label}: pypi and npm are mutually exclusive, use one")
     if entry.get("own_name") and not entry.get("role"):
         raise DataError(f"{label}: own_name requires a role")
     if "docs" in entry:
@@ -264,6 +267,8 @@ def _package_links(package: Package) -> str:
     links.append(_link(_github(package), "GitHub"))
     if package.pypi:
         links.append(_link(f"https://pypi.org/project/{package.pypi}/", "PyPI"))
+    if package.npm:
+        links.append(_link(f"https://www.npmjs.com/package/{package.npm}", "npm"))
     return " ".join(links)
 
 
