@@ -76,10 +76,21 @@ def _get(http: Http, url: str, token: str | None) -> Any:
     return http("GET", url, headers=_headers(url, token))
 
 
+def _source(package) -> str:
+    if package.pypi:
+        return "PyPI"
+    if package.npm:
+        return "npm"
+    return "GitHub releases"
+
+
 def _version(package, http: Http, token: str | None) -> str | None:
     if package.pypi:
         answer = _get(http, f"https://pypi.org/pypi/{package.pypi}/json", token)
         key = ("info", "version")
+    elif package.npm:
+        answer = _get(http, f"https://registry.npmjs.org/{package.npm}/latest", token)
+        key = ("version",)
     else:
         answer = _get(http, f"{GITHUB_API}repos/{package.repo}/releases/latest", token)
         key = ("tag_name",)
@@ -160,7 +171,7 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
         "--strict",
         action="store_true",
         help=(
-            "fail if no version could be found, if a source (PyPI, GitHub releases) "
+            "fail if no version could be found, if a source (PyPI, npm, GitHub releases) "
             "brought no version although it has packages, "
             "or if no count could be found although a token is set"
         ),
@@ -181,11 +192,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("no version could be fetched (--strict)", file=sys.stderr)
         return 1
     if args.strict:
-        for name, wants_pypi in (("PyPI", True), ("GitHub releases", False)):
+        for name in ("PyPI", "npm", "GitHub releases"):
             answers = [
                 e["version"]
                 for package, e in zip(all_packages(families), entries)
-                if bool(package.pypi) == wants_pypi
+                if _source(package) == name
             ]
             if answers and all(version is None for version in answers):
                 print(f"no version from {name} (--strict)", file=sys.stderr)

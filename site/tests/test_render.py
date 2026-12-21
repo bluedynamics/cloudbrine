@@ -50,6 +50,15 @@ def test_package_list_links_docs_github_and_pypi():
         assert f'href="{url}"' in html, url
 
 
+def test_package_with_npm_links_npm_and_not_pypi():
+    html = render_package_list(FAMILY["deployment"])
+    cdk = text_of(html, 'data-package="cdk8s-plone"')
+    assert "npm" in cdk.split()
+    assert 'href="https://www.npmjs.com/package/@bluedynamics/cdk8s-plone"' in html
+    assert "pypi.org/project/cdk8s-plone" not in html
+    assert "PyPI" not in cdk
+
+
 def test_package_without_own_docs_links_sibling_docs_and_readme():
     html = render_package_list(FAMILY["database"])
     s3 = text_of(html, 'data-package="zodb-s3blobs"')

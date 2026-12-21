@@ -55,6 +55,24 @@ def test_versions_from_pypi_and_github_release():
     assert len(result["packages"]) == 12
 
 
+def test_version_from_npm_registry():
+    http = FakeHttp(
+        {NPM_URL: {"name": "@bluedynamics/cdk8s-plone", "version": "0.3.5"}}
+    )
+    result = collect(FAMILIES, http, token=None, now=NOW)
+    assert result["packages"]["bluedynamics/cdk8s-plone"]["version"] == "0.3.5"
+    assert ("GET", NPM_URL) in http.calls
+    assert not any("pypi.org/pypi/cdk8s-plone" in url for _, url in http.calls)
+    assert dict(http.headers)[NPM_URL] == {"User-Agent": "status-fetcher"}
+
+
+def test_failing_npm_answer_gives_none():
+    for answer in (None, {}, {"version": ""}, {"version": 3}, ["0.3.5"]):
+        http = FakeHttp({NPM_URL: answer})
+        result = collect(FAMILIES, http, token=None, now=NOW)
+        assert result["packages"]["bluedynamics/cdk8s-plone"]["version"] is None
+
+
 def test_without_token_graphql_is_not_called():
     http = FakeHttp({})
     collect(FAMILIES, http, token=None, now=NOW)
@@ -98,12 +116,16 @@ ONE_RELEASE = {
         "tag_name": "v1.3.0"
     }
 }
-ONE_VERSION = {**ONE_PYPI, **ONE_RELEASE}
+NPM_URL = "https://registry.npmjs.org/@bluedynamics/cdk8s-plone/latest"
+ONE_NPM = {NPM_URL: {"version": "0.3.5"}}
+ONE_VERSION = {**ONE_PYPI, **ONE_NPM, **ONE_RELEASE}
 
 
 def test_strict_fails_when_pypi_returns_nothing(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_RELEASE))
+    monkeypatch.setattr(
+        fetch_status, "default_http", FakeHttp({**ONE_NPM, **ONE_RELEASE})
+    )
     out = tmp_path / "status.json"
     assert fetch_status.main(["--out", str(out), "--strict"]) == 1
     assert not out.exists()
@@ -112,11 +134,22 @@ def test_strict_fails_when_pypi_returns_nothing(tmp_path, monkeypatch, capsys):
 
 def test_strict_fails_when_releases_return_nothing(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_PYPI))
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp({**ONE_PYPI, **ONE_NPM}))
     out = tmp_path / "status.json"
     assert fetch_status.main(["--out", str(out), "--strict"]) == 1
     assert not out.exists()
     assert "no version from GitHub releases (--strict)" in capsys.readouterr().err
+
+
+def test_strict_fails_when_npm_returns_nothing(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(
+        fetch_status, "default_http", FakeHttp({**ONE_PYPI, **ONE_RELEASE})
+    )
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 1
+    assert not out.exists()
+    assert "no version from npm (--strict)" in capsys.readouterr().err
 
 
 def test_strict_passes_when_one_package_is_missing(tmp_path, monkeypatch):
@@ -310,3 +343,11 @@ def test_graphql_errors_next_to_partial_data_keep_the_good_counts():
     result = collect(FAMILIES, FakeHttp({GRAPHQL: answer}), token="t", now=NOW)
     assert result["packages"]["bluedynamics/zodb-pgjsonb"]["issues"] is None
     assert result["packages"]["bluedynamics/zodb-json-codec"]["issues"] == 3
+
+
+def test_strict_passes_when_all_three_sources_answer(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(fetch_status, "default_http", FakeHttp(ONE_VERSION))
+    out = tmp_path / "status.json"
+    assert fetch_status.main(["--out", str(out), "--strict"]) == 0
+    assert out.exists()
